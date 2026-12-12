@@ -121,6 +121,12 @@ Expected output is **27 checks passed.** The checks cover search, filters, creat
 - Prices are whole rupees per kilogram and quantities are whole kilograms. Product photos come from a fixed local gallery. There are no uploads, payment gateways, delivery arrangements or external services.
 - The first eight listings are featured on Home. Marketplace shows the full catalogue. Sold-out listings remain visible with purchasing disabled.
 
+## Vercel deployment
+
+`Dockerfile.vercel` builds the same Core Java server into a container. Vercel's Container preset routes the public site and API to it. The Java server reads Vercel's `PORT` environment variable and listens on all network interfaces inside the container. Local launches still listen on loopback.
+
+Import the GitHub repository into Vercel with the project root and Container framework preset. The hosted demo is available whenever a visitor opens its URL. Vercel may stop idle containers and start multiple instances. Because this mini project deliberately uses in-memory collections, product edits, carts, stock changes and orders are temporary and may differ between visitors or reset after an idle period. For durable shared transactions, a persistent data store would be required, which is outside this academic project's chosen stack.
+
 ## Expected viva questions
 
 **Why use an abstract User class?** It shares fields and methods while requiring each concrete user type to define a role.

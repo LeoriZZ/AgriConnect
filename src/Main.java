@@ -15,8 +15,11 @@ public class Main {
     private static final Path web = Path.of("web").toAbsolutePath();
 
     public static void main(String[] args) throws IOException {
-        int port = args.length == 0 ? 8080 : Integer.parseInt(args[0]);
-        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", port), 0);
+        String hostedPort = System.getenv("PORT");
+        int port = args.length > 0 ? Integer.parseInt(args[0])
+                : hostedPort != null ? Integer.parseInt(hostedPort) : 8080;
+        String host = hostedPort != null ? "0.0.0.0" : "127.0.0.1";
+        HttpServer server = HttpServer.create(new InetSocketAddress(host, port), 0);
         server.createContext("/api/", Main::handleApi);
         server.createContext("/", Main::serveFile);
         // The default executor processes requests sequentially for this local demo.
