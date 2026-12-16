@@ -1,5 +1,12 @@
 @echo off
 setlocal
+set "SPRING_PROFILES_ACTIVE=dev"
+set "DEMO_MODE=false"
+set "DEV_SCHEMA=public"
+if /i "%~1"=="demo" (
+  set "DEMO_MODE=true"
+  set "DEV_SCHEMA=agri_demo"
+)
 cd /d "%~dp0"
 if not exist ".env" (
   echo Set up .env and PostgreSQL first. See README.md.

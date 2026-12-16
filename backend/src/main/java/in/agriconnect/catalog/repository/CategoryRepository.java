@@ -7,4 +7,5 @@ import org.springframework.data.repository.Repository;
 public interface CategoryRepository extends Repository<Category, Long> {
     List<Category> findAllByOrderByDisplayOrderAsc();
     long count();
+    java.util.Optional<Category> findBySlug(String slug);
 }

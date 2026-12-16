@@ -2,7 +2,10 @@ spring:
   application:
     name: agriconnect
   profiles:
-    default: dev
+    default: prod
+  jackson:
+    deserialization:
+      fail-on-unknown-properties: true
   datasource:
     username: ${POSTGRES_USER}
     password: ${POSTGRES_PASSWORD}
@@ -20,3 +23,8 @@ server:
   error:
     include-message: never
     include-stacktrace: never
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false

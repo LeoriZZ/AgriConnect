@@ -1,55 +1,73 @@
 # AgriConnect 2.0 architecture
 
-Phase 1 has one React client, one Spring Boot application and one PostgreSQL database. The [Windows guide](README.md) describes both the prepared development environment and a fresh checkout.
+The modular monolith shares a PostgreSQL transaction across catalog, inventory and orders. The existing React shell still uses only categories and health. Phase 2 adds an HTTP API and development documentation. See the [Windows instructions](README.md).
 
 ~~~mermaid
 flowchart LR
-  Browser["Browser"] -->|HTML, JS, CSS and assets| UI["Vite dev server or static host"]
-  Browser -->|"GET /api/v1/*"| Gate["Spring Security and CORS"]
-  subgraph API["Java 21 · one Spring Boot process"]
-    Gate --> HC["HealthController"]
-    Gate --> CC["CategoryController"]
-    HC --> Service["CategoryService"]
-    CC --> Service
-    Service --> Repo["CategoryRepository"]
-    Repo --> ORM["Hibernate"]
-    Migration["Flyway at startup"]
-  end
-  ORM --> DB[(PostgreSQL 17)]
-  Migration --> DB
+    UI[React produce guide] -->|Health and categories| Gate
+    Docs[Local Swagger UI or HTTP client] --> Gate
+    subgraph Spring["Spring Boot 4.1.3 · Java 21"]
+        Gate[Spring Security and CORS] --> MVC[REST controllers]
+        MVC --> Services[Transactional services]
+        Services --> Identity[CurrentActor]
+        Services --> Repos[Spring Data JPA repositories]
+        Services --> SQL[MarketQueries via JdbcClient]
+        Repos --> Hibernate[Hibernate]
+        Flyway[Flyway V1 and V2]
+    end
+    SQL --> DB[(PostgreSQL)]
+    Hibernate --> DB
+    Flyway --> DB
 ~~~
 
-## Module boundaries
+## Backend packages
 
-- `backend/src/main/java/in/agriconnect` is the application root. Each business module owns its persistence and exposes service methods. The health controller calls the catalog service so its probe exercises the actual database mapping.
-- `catalog/controller` serves HTTP. `catalog/service` owns the read transaction, ordering request and mapping to `catalog/dto` records. `catalog/repository` exposes only a sorted lookup and a count. `catalog/entity` contains the JPA mapping. Hibernate's open-in-view mode is disabled. Controllers return detached values.
-- `config` and `validation` bind and validate web properties at startup. `security` owns route permissions. `exception` maps application errors to safe HTTP responses. `health` owns the readiness contract.
-- `frontend/src/main.tsx` mounts the shell. `layouts` owns navigation and service status. `pages` composes the landing page from `features/produce` and shared `components`. `hooks/useResource.ts` owns asynchronous UI states, `services/api.ts` owns HTTP and runtime shape checks, and `types` describes responses. `utils` supplies editorial copy and crop positions for local `assets`. See the [design system](DESIGN_SYSTEM.md).
-- `legacy` is self-contained. Run it from its own directory. Its data, server and deployment files have no role in the new application.
+The package root is `backend/src/main/java/in/agriconnect`.
 
-## Request lifecycle
+| Package | Ownership |
+| --- | --- |
+| catalog | Existing Category entity, DTO, controller, service and repository |
+| health | Readiness through a real category query |
+| market | Product, cart, wishlist, order, farmer and inventory workflows, grouped by feature in controllers and services |
+| config and validation | Origin checks, local OpenAPI metadata and transactional development seeding |
+| security | Route policy, fixture allowlist and loopback checks |
+| exception | Problem responses with general messages for unexpected errors |
+
+In market, `MarketApi` contains public request and response records. Package-private entities and repositories keep persistence details inside the module. `CatalogService` manages product metadata, archive, stock, storefronts and reports. `BasketService` manages selections and delivery address reads. `OrderService` handles checkout and fulfilment. `Rules` owns arithmetic, measurement and state transitions. `ImageStorage` is a future adapter boundary. Only metadata is stored today.
+
+Spring Data provides parameterized queries, entity graphs and specification-based pagination. Aggregate counts, delivered revenue and deterministic locks use JDBC on the same transactional datasource. Product images load in batches of 50. Order histories fetch lines and seller information together. Controllers receive DTOs built inside transaction boundaries. Open-in-view is disabled. Histories and wishlists still need pagination before large-scale use.
+
+## Checkout
 
 ~~~mermaid
 sequenceDiagram
-  participant Page as CategoryGuide
-  participant Client as API client
-  participant MVC as Security and Spring MVC
-  participant Catalog as Catalog service
-  participant DB as PostgreSQL
-  Page->>Client: Load categories
-  Client->>MVC: GET /api/v1/categories
-  MVC->>Catalog: listCategories()
-  Catalog->>DB: Read via repository in display order
-  DB-->>Catalog: Category rows
-  Catalog-->>MVC: CategorySummary records
-  MVC-->>Client: JSON array
-  Client-->>Page: Validated array or error
+    participant C as Customer
+    participant O as OrderService
+    participant DB as PostgreSQL
+    C->>O: Address ID and idempotency UUID
+    O->>DB: Lock customer and check existing key
+    alt Matching replay
+        O-->>C: Existing order
+    else New checkout
+        O->>DB: Check address ownership and list cart product IDs
+        O->>DB: Lock products then inventory in ascending ID order
+        O->>DB: Read current quantities, prices and availability
+        O->>O: Validate and calculate each line
+        O->>DB: Flush order, snapshots and inventory deductions
+        O->>DB: Clear buyer cart
+        DB-->>O: Commit or roll back all changes
+        O-->>C: Order DTO or problem response
+    end
 ~~~
 
-## Operational decisions
+Cart entries do not reserve inventory. All cart writes lock the buyer first. Inventory writers take the same product and inventory locks before materializing stock. Fulfilment and cancellation serialize on the order row. The [data model](DATABASE_DESIGN.md) describes status aggregation and retention.
 
-1. A modular monolith keeps future checkout and stock writes inside one database transaction. Add feature packages with their own public service boundary when the [roadmap](ROADMAP.md) calls for them. The current UI needs only anchors and local component state.
-2. Flyway owns DDL and seed data. Hibernate validates the migrated schema. A failed connection or migration prevents a normal startup. The [database design](DATABASE_DESIGN.md) distinguishes active tables from future proposals.
-3. The current stateless API allows two public GET routes. Spring Security denies other application requests. CSRF protection remains enabled. There is no generated login user. Review the security policy when introducing identity and writes.
-4. Dev binds Spring and Vite to loopback. Compose runs just PostgreSQL with a named volume. The prepared machine runs a native PostgreSQL process instead. Prod expects externally managed secrets, database connectivity, TLS termination, static hosting and routing for /api. No hosting changes are part of Phase 1.
-5. Use the Spring Boot parent to align server dependencies and npm ci with the checked-in lockfile for the browser build. See the [API specification](API_SPECIFICATION.md) for compatibility and failure handling.
+## Trust boundaries
+
+The default Spring profile is prod. The development launcher explicitly selects dev. Public reads are narrowly allowed. A private request requires the sole active profile dev, an explicit demo flag, a loopback bind, a local request and host, and a recognized fixture header. Services resolve an enabled demo account and check its profile. Sellers must be verified. All other routes are denied by default. Demo seeding is restricted to the dedicated demo schema or a generated test schema and skips databases with accounts.
+
+Session creation is stateless. CSRF remains enabled with a narrow exception for valid local demo headers on the versioned API. CORS checks exact configured origins. Swagger UI and OpenAPI JSON require local demo mode. A local user can switch among demo aliases. Do not forward this port through a proxy or expose it publicly. The future authentication adapter must resolve a verified principal and replace fixture lookup and the CSRF exception before protected deployment.
+
+## Frontend and operations
+
+The unchanged `frontend/src` contains layouts, pages, features, components, hooks, services, types, utilities and local assets. A central API client validates JSON and aborts old requests. See the [design system](DESIGN_SYSTEM.md). The original project remains independent under legacy. Compose supplies a database for fresh checkouts. The prepared machine runs native PostgreSQL. Flyway owns schema changes and Hibernate validates them. Run all integration tests against a dedicated development database as described in the README.

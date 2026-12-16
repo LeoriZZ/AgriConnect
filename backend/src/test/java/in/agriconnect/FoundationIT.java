@@ -10,8 +10,9 @@ import org.springframework.boot.test.web.server.LocalServerPort;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-class FoundationIT {
+@org.springframework.test.context.ActiveProfiles("dev")
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = "DEMO_MODE=false")
+class FoundationIT extends IsolatedDatabase {
     @LocalServerPort
     int port;
 
@@ -39,6 +40,11 @@ class FoundationIT {
 
     @Test
     void rejectsUnknownOriginsAndRoutes() throws Exception {
+        for (String path : new String[]{"/v3/api-docs","/swagger-ui/index.html","/api/v1/me/cart"}) {
+            var request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path))
+                    .header("X-Demo-Actor", "buyer-a").GET().build();
+            assertEquals(403, client.send(request, HttpResponse.BodyHandlers.ofString()).statusCode());
+        }
         assertEquals(403, get("health", "https://unlisted.invalid").statusCode());
         assertEquals(403, get("unmapped", "http://127.0.0.1:5173").statusCode());
     }

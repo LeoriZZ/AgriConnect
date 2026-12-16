@@ -3,7 +3,18 @@ spring:
     import: optional:file:../.env[.properties]
   datasource:
     url: jdbc:postgresql://127.0.0.1:${POSTGRES_PORT:5433}/${POSTGRES_DB}
+    hikari:
+      connection-init-sql: set search_path to ${DEV_SCHEMA:public}
+  flyway:
+    schemas: ${DEV_SCHEMA:public}
 server:
   address: 127.0.0.1
 app:
+  demo: ${DEMO_MODE:false}
   origins: ${DEV_ORIGINS:http://localhost:5173,http://127.0.0.1:5173}
+springdoc:
+  api-docs:
+    enabled: ${DEMO_MODE:false}
+  swagger-ui:
+    enabled: ${DEMO_MODE:false}
+    disable-swagger-default-url: true

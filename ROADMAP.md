@@ -1,16 +1,16 @@
 # AgriConnect roadmap
 
-Phase 1 is the scope of this branch today. The following phases describe intended delivery order. Each phase should ship a working path through the UI, API and PostgreSQL, with versioned migrations, tests, accessibility checks and revised documentation.
+The Phase 2 brief moved commerce services ahead of authentication. The active delivery order is below.
 
-| Phase | Deliverables | Completion check |
+| Phase | Scope | Evidence or exit criteria |
 | --- | --- | --- |
-| 1 · Foundation | Spring Boot application, restricted public reads, category migration, API-backed produce guide, readiness, local setup and design system | Build both projects, migrate PostgreSQL and inspect the UI with real data |
-| 2 · Accounts and trust | Secure registration, login and logout, customer and farmer profiles, authorization, saved addresses, admin user management and farmer verification | Prove account isolation, reject unverified seller actions and test session and CSRF controls |
-| 3 · Catalog and farms | Dedicated farmer storefronts, product creation and editing, image uploads, inventory, low-stock alerts, harvest dates, freshness information and admin product moderation | Verified farmers manage only their own catalog. Validate image types and sizes, stock and moderation before publication |
-| 4 · Discovery | Product details, search, advanced filters, seasonal produce, nearby farms, comparable prices per unit, favourite farmers, persistent wishlist and cart | Restore saved selections across logins. Test filters and distance privacy, including customers who decline location access |
-| 5 · Orders | Checkout using saved addresses, coupon rules, immutable price records, farmer order management, notifications, customer tracking and history, farm-to-door provenance and verified purchase reviews | Pass concurrent checkout, cancellation, retry, multi-farmer visibility and review eligibility tests |
-| 6 · Trade and insights | Bulk purchase requests and responses, farmer sales and revenue dashboards, admin marketplace analytics using Recharts | Reconcile charts with historical order lines, cancellations and discounts. Test role boundaries and provide tabular equivalents |
+| 1 · Complete | Java 21 and Spring Boot, PostgreSQL, Flyway V1, React shell and design tokens | Compiling applications, health and category reads |
+| 2 · Complete locally | V2 relational model, listing management, search, inventory, cart, wishlist, checkout, seller fulfilment, delivered revenue, demo fixtures and Swagger | PostgreSQL integration suite, concurrent purchase and cancellation, failure rollback, application restart |
+| 3 · Authentication and trust | Secure registration, sign-in and logout, recovery, session and CSRF design, authorization, customer and farmer profile management, saved address editing, admin user management, farmer verification and product moderation | Replace fixture identities, verify cross-account and cross-role restrictions, provision administrators safely, test account lifecycle and production configuration |
+| 4 · Premium frontend | Customer catalog, advanced filters, product detail, persistent cart and wishlist, checkout, tracking and history. Farmer storefronts, product editing, image uploads, stock alerts, order management and responsive dashboards | Connect real APIs, implement storage adapter and validation, review accessibility and mobile layouts, test customer and seller journeys end to end |
+| 5 · Discovery and transparency | Seasonal produce, harvest freshness, nearby farms, price comparison, favourite farmers, farm-to-door provenance, verified purchase reviews, coupons and notifications | Privacy controls for location, accurate unit comparisons, review ownership and transactional discounts |
+| 6 · Trade and analytics | Bulk requests, farmer sales and revenue analysis, admin marketplace analytics, accessible Recharts visualizations | Reconcile line snapshots with real reports, paginate growing histories and load-test critical paths |
 
-## Start Phase 2
+## Phase 3 starting point
 
-Decide session lifetime, credential recovery and admin provisioning before introducing account endpoints. Define an explicit account and profile migration, update the [data model](DATABASE_DESIGN.md) and [API contract](API_SPECIFICATION.md), then add authorization tests before exposing protected UI. Keep both current public GET endpoints covered. Introduce later tables only with the workflows that require them.
+Start with the identity boundary in CurrentActor, DemoAccess and SecurityConfig. Introduce a separate migration for real account credentials and permissions. Keep the public catalog readable, replace the development selectors with authenticated ownership, and test denial for disabled accounts and unverified farms. Preserve the checkout concurrency and restart tests. Production release remains a separate decision after security testing.
