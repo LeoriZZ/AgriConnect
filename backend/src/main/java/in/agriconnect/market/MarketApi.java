@@ -38,7 +38,7 @@ public final class MarketApi {
 
     public record ProductView(long id, String name, String description, String category, String farmer,
             BigDecimal price, Unit unit, LocalDate harvestDate, BigDecimal availableQty,
-            boolean available, boolean archived, List<Image> images, Instant createdAt, Instant updatedAt) {}
+            boolean available, boolean archived, boolean published, boolean moderated, List<Image> images, Instant createdAt, Instant updatedAt) {}
 
     public record Search(@Size(max = 120) String q, @Size(max = 64) String category,
             @Size(max = 64) String farmer,
@@ -60,7 +60,8 @@ public final class MarketApi {
                             BigDecimal price, BigDecimal subtotal, Status status) {}
     public record OrderView(UUID id, Instant createdAt, List<OrderLine> items, BigDecimal total,
                             BigDecimal activeTotal, Status status, Shipping delivery) {}
-    public record Storefront(String slug, String farmName, String district, boolean verified, boolean demo) {}
+    public record Storefront(String slug, String farmName, String district, boolean verified, boolean demo,
+            String description, String city, String state, String specialties) {}
     public record StockLine(long productId, String name, Unit unit, BigDecimal availableQty,
                             BigDecimal lowStockThreshold) {}
     public record StockSummary(long listings, long inStock, long lowStock, long outOfStock) {}

@@ -1,10 +1,11 @@
 import type { Category, Health } from '../types/api'
 
-const defaultBase = import.meta.env.DEV ? 'http://127.0.0.1:8080/api/v1' : '/api/v1'
-const base = (import.meta.env.VITE_API_BASE_URL || defaultBase).replace(/\/$/, '')
+const defaultBase = import.meta.env.DEV ? `http://${location.hostname}:8080/api/v1` : '/api/v1'
+export const base = (import.meta.env.VITE_API_BASE_URL || defaultBase).replace(/\/$/, '')
 
 async function get(path: string, signal: AbortSignal): Promise<unknown> {
   const response = await fetch(base + path, {
+    credentials: 'include',
     headers: { Accept: 'application/json' },
     signal: AbortSignal.any([signal, AbortSignal.timeout(10_000)]),
   })

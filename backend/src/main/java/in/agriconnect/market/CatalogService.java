@@ -30,10 +30,11 @@ class CatalogService {
     }
 
     ProductView detail(long id) {
-        return products.findDetailedByIdAndArchivedFalse(id).orElseThrow(() -> missing("Product")).view();
+        return products.findDetailedByIdAndArchivedFalse(id).filter(Product::visible).orElseThrow(() -> missing("Product")).view();
     }
 
-    Results<ProductView> search(Search filter, String storefront) {
+    Results<ProductView> search(Search filter, String storefront, boolean mine) {
+        Long owner = mine ? actor.farmer().id : null;
         if (filter.minPrice() != null && filter.maxPrice() != null
                 && filter.minPrice().compareTo(filter.maxPrice()) > 0) throw invalid("Invalid price range.");
         if (storefront != null) store(storefront);
@@ -41,6 +42,14 @@ class CatalogService {
         Specification<Product> spec = (root, query, cb) -> {
             var match = new ArrayList<Predicate>();
             match.add(cb.isFalse(root.get("archived")));
+            if (owner != null) {
+                match.add(cb.equal(root.get("farmer").get("id"),owner));
+            } else {
+                match.add(cb.isTrue(root.get("published")));
+                match.add(cb.isFalse(root.get("moderated")));
+                match.add(cb.isTrue(root.get("farmer").get("verified")));
+                match.add(cb.isTrue(root.get("farmer").get("user").get("enabled")));
+            }
             if (filter.q() != null) {
                 String term = filter.q().strip().toLowerCase(Locale.ROOT);
                 match.add(cb.gt(cb.locate(cb.lower(root.get("name")), term), 0));
@@ -73,6 +82,7 @@ class CatalogService {
         var product = new Product();
         product.farmer = actor.farmer();
         product.unit = input.unit();
+        product.published = product.farmer.verified;
         product.inventory = new Inventory();
         product.inventory.product = product;
         stock(product, input.initialStock());
@@ -129,6 +139,15 @@ class CatalogService {
         return p.view();
     }
 
+    @Transactional
+    ProductView publish(long id, boolean publish) {
+        var p = owned(id);
+        if (publish && (!p.farmer.verified || p.moderated)) throw forbidden();
+        p.published = publish;
+        products.flush();
+        return p.view();
+    }
+
     private void stock(Product p, Stock input) {
         Rules.measurement(p.unit, input.availableQty());
         Rules.measurement(p.unit, input.lowStockThreshold());
@@ -142,7 +161,8 @@ class CatalogService {
     Storefront store(String slug) {
         Farmer f = slug == null ? actor.farmer() : farmers.findBySlugAndVerifiedTrueAndUserEnabledTrue(slug)
                 .orElseThrow(() -> missing("Farm"));
-        return new Storefront(f.slug, f.farmName, f.district, f.verified, f.user.demo);
+        return new Storefront(f.slug, f.farmName, f.district, f.verified, f.user.demo,
+                f.description, f.city, f.state, f.specialties);
     }
 
     StockSummary summary() { return queries.inventory(actor.farmer().id); }

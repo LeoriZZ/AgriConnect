@@ -1,0 +1,32 @@
+package in.agriconnect.market;
+
+import java.time.Clock;
+import java.util.HashMap;
+import java.util.Map;
+import org.springframework.stereotype.Component;
+
+/** Single-instance, bounded fixed windows. Reserve before hashing to cover simultaneous attempts. */
+@Component
+class LoginLimits {
+    private static final long WINDOW = 900_000;
+    private final Map<String,Integer> attempts = new HashMap<>();
+    private final Clock clock = Clock.systemUTC();
+    private long expires;
+
+    synchronized void reserve(String ip, String email) {
+        long now = clock.millis();
+        if (now >= expires) {
+            attempts.clear();
+            expires = now + WINDOW;
+        }
+        if (attempts.size() >= 30000 || attempts.getOrDefault("ip:" + ip,0) >= 60
+                || attempts.getOrDefault("user:" + email,0) >= 6) throw MarketException.limited();
+        attempts.merge("ip:" + ip,1,Integer::sum);
+        attempts.merge("user:" + email,1,Integer::sum);
+    }
+
+    synchronized void success(String ip, String email) {
+        attempts.remove("user:" + email);
+        attempts.computeIfPresent("ip:" + ip,(key,n) -> n <= 1 ? null : n-1);
+    }
+}

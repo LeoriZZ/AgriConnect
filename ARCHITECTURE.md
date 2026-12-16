@@ -1,10 +1,10 @@
 # AgriConnect 2.0 architecture
 
-The modular monolith shares a PostgreSQL transaction across catalog, inventory and orders. The existing React shell still uses only categories and health. Phase 2 adds an HTTP API and development documentation. See the [Windows instructions](README.md).
+The modular monolith shares a PostgreSQL transaction across catalog, inventory and orders. The React shell uses categories, health and session endpoints. Phase 3 adds an account boundary around the marketplace and private administrative services. See the [Windows instructions](README.md).
 
 ~~~mermaid
 flowchart LR
-    UI[React produce guide] -->|Health and categories| Gate
+    UI[React account and produce UI] -->|Credentialed HTTP| Gate
     Docs[Local Swagger UI or HTTP client] --> Gate
     subgraph Spring["Spring Boot 4.1.3 · Java 21"]
         Gate[Spring Security and CORS] --> MVC[REST controllers]
@@ -28,9 +28,9 @@ The package root is `backend/src/main/java/in/agriconnect`.
 | --- | --- |
 | catalog | Existing Category entity, DTO, controller, service and repository |
 | health | Readiness through a real category query |
-| market | Product, cart, wishlist, order, farmer and inventory workflows, grouped by feature in controllers and services |
+| market | Product, cart, wishlist, order, farmer, inventory, account and admin workflows, grouped by feature in controllers and services |
 | config and validation | Origin checks, local OpenAPI metadata and transactional development seeding |
-| security | Route policy, fixture allowlist and loopback checks |
+| security | Session repository, per-request account checks, CSRF, role and environment policy |
 | exception | Problem responses with general messages for unexpected errors |
 
 In market, `MarketApi` contains public request and response records. Package-private entities and repositories keep persistence details inside the module. `CatalogService` manages product metadata, archive, stock, storefronts and reports. `BasketService` manages selections and delivery address reads. `OrderService` handles checkout and fulfilment. `Rules` owns arithmetic, measurement and state transitions. `ImageStorage` is a future adapter boundary. Only metadata is stored today.
@@ -62,12 +62,32 @@ sequenceDiagram
 
 Cart entries do not reserve inventory. All cart writes lock the buyer first. Inventory writers take the same product and inventory locks before materializing stock. Fulfilment and cancellation serialize on the order row. The [data model](DATABASE_DESIGN.md) describes status aggregation and retention.
 
-## Trust boundaries
+## Authentication and authorization
 
-The default Spring profile is prod. The development launcher explicitly selects dev. Public reads are narrowly allowed. A private request requires the sole active profile dev, an explicit demo flag, a loopback bind, a local request and host, and a recognized fixture header. Services resolve an enabled demo account and check its profile. Sellers must be verified. All other routes are denied by default. Demo seeding is restricted to the dedicated demo schema or a generated test schema and skips databases with accounts.
+~~~mermaid
+sequenceDiagram
+    participant UI as React
+    participant S as Spring Security
+    participant A as AuthController and AccountService
+    participant DB as PostgreSQL
+    UI->>S: GET /auth/csrf
+    S-->>UI: Anonymous session and token
+    UI->>S: POST /auth/login with CSRF
+    S->>A: Valid request
+    A->>DB: Read normalized account
+    A->>A: Check rate limit and password
+    A->>S: Replace anonymous session and save principal
+    S-->>UI: Account DTO and new HttpOnly cookie
+    UI->>S: GET /auth/session or protected request
+    S->>DB: Check enabled, role and authentication version
+    S->>S: Authorize route
+    S-->>UI: Current account or authorized response
+~~~
 
-Session creation is stateless. CSRF remains enabled with a narrow exception for valid local demo headers on the versioned API. CORS checks exact configured origins. Swagger UI and OpenAPI JSON require local demo mode. A local user can switch among demo aliases. Do not forward this port through a proxy or expose it publicly. The future authentication adapter must resolve a verified principal and replace fixture lookup and the CSRF exception before protected deployment.
+The session holds a small Identity. SessionCheck revalidates it before authorization. CurrentActor binds operations to the authenticated customer or farmer. AccountStore uses JDBC for SQL-level uniqueness and versioned password rotation. ProfileService serializes address writes on the buyer and farm edits on the farmer row. AdminService and AdminRepository change state and write audit rows in a single transaction. AdminSetup is a console runner. See [SECURITY.md](SECURITY.md) for access and deployment trade-offs.
+
+The default profile is prod. The launcher explicitly selects loopback dev. Swagger is restricted to this development configuration. Optional demo mode uses separate seed data without interactive accounts. Tests generate random credentials for fixture identities inside disposable PostgreSQL schemas.
 
 ## Frontend and operations
 
-The unchanged `frontend/src` contains layouts, pages, features, components, hooks, services, types, utilities and local assets. A central API client validates JSON and aborts old requests. See the [design system](DESIGN_SYSTEM.md). The original project remains independent under legacy. Compose supplies a database for fresh checkouts. The prepared machine runs native PostgreSQL. Flyway owns schema changes and Hibernate validates them. Run all integration tests against a dedicated development database as described in the README.
+The `frontend/src` contains layouts, pages, features, components, hooks, services, types, utilities and local assets. A central catalog client validates JSON and aborts old requests. The typed auth client requests CSRF tokens for writes. AuthProvider restores the session on refresh and ProtectedRoute gates the temporary account dialog. See the [design system](DESIGN_SYSTEM.md). The original project remains independent under legacy. Compose supplies a database for fresh checkouts. The prepared machine runs native PostgreSQL. Flyway owns schema changes and Hibernate validates them. Run all integration tests against a dedicated development database as described in the README.

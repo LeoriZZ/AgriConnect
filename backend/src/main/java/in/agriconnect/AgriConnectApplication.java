@@ -7,6 +7,7 @@ import org.springframework.boot.security.autoconfigure.UserDetailsServiceAutoCon
 @SpringBootApplication(exclude = UserDetailsServiceAutoConfiguration.class)
 public class AgriConnectApplication {
     public static void main(String[] args) {
-        SpringApplication.run(AgriConnectApplication.class, args);
+        var context = SpringApplication.run(AgriConnectApplication.class, args);
+        if (java.util.Arrays.asList(args).contains("--setup-admin")) context.close();
     }
 }

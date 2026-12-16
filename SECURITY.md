@@ -1,0 +1,56 @@
+# AgriConnect security model
+
+Phase 3 is intended for local development and security testing. Real customer data and production hosting require a separate deployment review.
+
+## Identity and credentials
+
+- Public registration accepts CUSTOMER and FARMER. Email is trimmed and lowercased with Locale.ROOT. PostgreSQL enforces uniqueness through the lower(email) index. Profiles and their accounts are created atomically.
+- Use 15–128 characters and a password manager. Spaces are preserved. Confirmation must match. Password fields are write-only, request records redact their string representation, and response DTOs exclude hashes. Do not enable request-body logging or put passwords in URLs, command arguments, documentation, Vite variables or source control.
+- Spring Security Pbkdf2PasswordEncoder uses a new 16-byte random salt and 600,000 PBKDF2-HMAC-SHA256 iterations. The JDK supplies this algorithm. The work factor follows the [OWASP password storage guidance](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html#pbkdf2). Plan versioned hashes and benchmark changes before altering encoder settings.
+- Failed logins use a generic message. Unknown accounts still incur a dummy hash check. A bounded, process-local fixed window permits six outstanding or failed attempts per normalized email and 60 per remote IP per 15-minute window. A successful login clears the email counter and removes its own IP reservation. Further attempts return 429. The same checks cover current-password verification. Registration conflicts return 409, which may indicate an existing account.
+
+## Browser session
+
+1. The browser requests GET /api/v1/auth/csrf with credentials included. Spring creates an anonymous session and returns a masked token. Keep the cookie and send the token as X-CSRF-TOKEN for POST, PUT and DELETE, including signup, login and logout. Follow [Spring Security CSRF guidance](https://docs.spring.io/spring-security/reference/servlet/exploits/csrf.html).
+2. On successful password verification, AuthController invalidates the pre-login session and explicitly saves a fresh SecurityContext in HttpSessionSecurityContextRepository. Only ID, role and account version are in the principal. The session ID and CSRF token rotate. See [Spring Security session persistence](https://docs.spring.io/spring-security/reference/servlet/authentication/session-management.html).
+3. AGRISESSION is an HttpOnly host-only session cookie with SameSite=Lax and path /. Production uses Secure and requires HTTPS. Local HTTP is limited to the dev profile bound to 127.0.0.1. Session IDs are excluded from URLs. Sessions expire after 30 minutes of inactivity. POST /auth/logout clears the session and cookie. A password change verifies the existing password, increments auth_version and invalidates the current session.
+4. SessionCheck rechecks enabled, demo flag, credential presence, role and auth_version against PostgreSQL before authorization. Suspension and reactivation each increment the version. Stale sessions are rejected even after reactivation. Already executing requests are not forcibly interrupted.
+5. The React context restores the account through GET /auth/session after refresh. No credentials, bearer tokens or account snapshots are persisted in browser storage. Sessions are local to the running Java process. A restart requires a fresh login and preserves account and marketplace data.
+
+## Origins and deployment
+
+The preferred production topology serves the browser and /api on the same HTTPS origin. The Vite client uses the page hostname and port 8080 in development. Use 127.0.0.1 consistently across the app and Swagger to share a session. Only exact configured HTTP(S) origins receive credentialed cross-origin responses. The default development list includes port 5173 on localhost and 127.0.0.1. Production defaults to no allowed cross-origin clients. SameSite=Lax limits cross-site cookies, even with CORS configured. Keep database settings in server-side environment variables.
+
+## Authorization
+
+| Identity | Allowed actions |
+| --- | --- |
+| Visitor | Public catalog, approved storefronts, readiness, CSRF, registration, login and optional session lookup |
+| Customer | Own profile, password, addresses, cart, wishlist, checkout, history and eligible cancellations |
+| Farmer | Own profile, password, storefront, drafts, inventory, order portions and revenue. Public sales require approval. |
+| Administrator | Own profile and password, paged account search, account suspension/reactivation for non-admins, farmer reviews, product moderation and metrics |
+
+Spring Security checks the role at the HTTP boundary. CurrentActor obtains the principal from the security context. Service and repository lookups constrain ownership. A client cannot choose a buyer or seller ID for private marketplace operations. Unknown or unowned objects generally return 404. Controllers use DTOs. Public farm responses omit email, phone, exact location, review reason and private identity details.
+
+Storefront edits resubmit a farm for review. Pending or rejected farms cannot publish. Public searches, product reads, cart additions and checkout require an enabled, approved seller and a published, unmoderated, unarchived listing. A farmer can still fulfil historical orders. No Aadhaar or identity document is requested. Use only public-safe text in storefront description and specialty fields.
+
+## Administrator setup
+
+Run the following once in an interactive Windows terminal from this checkout, with the API stopped so Windows can replace the JAR.
+
+~~~powershell
+Set-Location D:\javam
+.\start-api.cmd admin
+~~~
+
+Use a new email address. Enter and confirm a unique password when prompted. Java reads it without echo. The command launches on an ephemeral loopback port, creates the administrator and PROVISION audit event transactionally, then exits. Existing emails cannot be promoted. Start the normal server with `.\start-api.cmd`. There is no default administrator and no HTTP mechanism for assigning roles. Limit access to this workstation, database and CLI to trusted operators.
+
+Verification, suspension, reactivation and listing moderation require a reason. Each successful action and its audit entry commit together. Audit records contain actor ID, action, target type and ID, reason and timestamp. Keep private information out of reasons. The audit table has no public API and is not a tamper-proof external log.
+
+## Demo and tests
+
+The old X-Demo-Actor header has no authentication effect. The optional demo command loads fictional data in agri_demo. Demo users have no password and cannot sign in. Registration and admin provisioning are disabled in demo mode. Production refuses demo flags, mixed development profiles and insecure cookie settings. Swagger and OpenAPI JSON require explicit loopback development. The test suite alone equips fixtures in temporary schemas with randomly generated login credentials.
+
+## Limitations before release
+
+This is a single-instance design. Session and throttling state disappear on restart. Multiple replicas would need shared state or a revised routing and revocation design. Add email ownership verification, secure recovery, stronger administrator authentication, registration abuse controls and monitored audit retention. Review TLS, trusted proxy IP handling, browser security headers, database permissions, backups, load limits and dependency updates. Test the deployed configuration separately. The included suite covers application behavior. Production assurance requires additional testing.

@@ -26,6 +26,12 @@ class Product extends RecordTime {
     Unit unit;
     LocalDate harvestDate;
     boolean archived;
+    boolean published;
+    boolean moderated;
+
+    boolean visible() {
+        return !archived && published && !moderated && farmer.verified && farmer.user.active();
+    }
 
     @OneToOne(mappedBy = "product", cascade = CascadeType.ALL, optional = false)
     Inventory inventory;
@@ -36,7 +42,7 @@ class Product extends RecordTime {
     List<ProductImage> images = new ArrayList<>();
 
     boolean available() {
-        return !archived && inventory.availableQty.signum() > 0;
+        return visible() && inventory.availableQty.signum() > 0;
     }
 
     // A product reached through a historical order may be a lazy reference.
@@ -55,7 +61,7 @@ class Product extends RecordTime {
     ProductView view() {
         var photos = images.stream().map(i -> new Image(i.storageKey, i.altText)).toList();
         return new ProductView(id, name, description, category.getSlug(), farmer.slug, price,
-                unit, harvestDate, inventory.availableQty, available(), archived, photos,
+                unit, harvestDate, inventory.availableQty, available(), archived, published, moderated, photos,
                 createdAt, updatedAt);
     }
 }

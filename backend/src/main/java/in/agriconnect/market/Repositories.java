@@ -9,30 +9,33 @@ import org.springframework.data.repository.Repository;
 
 interface Customers extends Repository<Customer, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("select c from Customer c where c.user.email = :email and c.user.enabled and c.user.demo")
-    Optional<Customer> lockByEmail(String email);
+    @Query("select c from Customer c where c.id = :id and c.user.enabled and not c.user.demo")
+    Optional<Customer> lockById(long id);
 }
 
 interface Farmers extends Repository<Farmer, Long> {
     @EntityGraph(attributePaths = "user")
+    org.springframework.data.domain.Page<Farmer> findByVerificationStatusAndUserDemoFalseOrderById(
+            String status, org.springframework.data.domain.Pageable pageable);
+    @EntityGraph(attributePaths = "user")
     Optional<Farmer> findBySlugAndVerifiedTrueAndUserEnabledTrue(String slug);
     @EntityGraph(attributePaths = "user")
-    Optional<Farmer> findByUserEmailAndUserDemoTrueAndUserEnabledTrueAndVerifiedTrue(String email);
+    Optional<Farmer> findByIdAndUserEnabledTrue(long id);
 }
 
-interface Addresses extends Repository<Address, Long> {
-    List<Address> findByOwnerIdOrderById(Long id);
-    Optional<Address> findByIdAndOwnerId(Long id, Long ownerId);
+interface Addresses extends JpaRepository<Address, Long> {
+    List<Address> findByOwnerIdAndDeletedFalseOrderById(Long id);
+    Optional<Address> findByIdAndOwnerIdAndDeletedFalse(Long id, Long ownerId);
 }
 
 interface Products extends JpaRepository<Product, Long>, JpaSpecificationExecutor<Product> {
-    @EntityGraph(attributePaths = {"category", "farmer", "inventory"})
+    @EntityGraph(attributePaths = {"category", "farmer.user", "inventory"})
     Optional<Product> findDetailedByIdAndArchivedFalse(Long id);
 
-    @EntityGraph(attributePaths = {"category", "farmer", "inventory"})
+    @EntityGraph(attributePaths = {"category", "farmer.user", "inventory"})
     List<Product> findAllByIdInOrderById(List<Long> ids);
 
-    @EntityGraph(attributePaths = {"category", "farmer", "inventory"})
+    @EntityGraph(attributePaths = {"category", "farmer.user", "inventory"})
     org.springframework.data.domain.Page<Product> findAll(
         org.springframework.data.jpa.domain.Specification<Product> spec, org.springframework.data.domain.Pageable pageable);
 
@@ -48,7 +51,7 @@ interface Carts extends JpaRepository<CartItem, Long> {
     Optional<CartItem> findByCustomerIdAndProductId(long customer, long product);
 
     @Query("""
-        select c from CartItem c join fetch c.product p join fetch p.inventory join fetch p.farmer
+        select c from CartItem c join fetch c.product p join fetch p.inventory join fetch p.farmer f join fetch f.user
         where c.customer.id = :customer order by p.id
         """)
     List<CartItem> lines(long customer);
@@ -65,7 +68,7 @@ interface Wishes extends JpaRepository<WishlistItem, Long> {
     Optional<WishlistItem> findByCustomerIdAndProductId(long customer, long product);
     @Query("""
         select p from WishlistItem w join w.product p join fetch p.inventory
-        join fetch p.category join fetch p.farmer where w.customer.id = :customer order by w.id desc
+        join fetch p.category join fetch p.farmer f join fetch f.user where w.customer.id = :customer order by w.id desc
         """)
     List<Product> saved(long customer);
 }

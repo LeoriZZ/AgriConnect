@@ -1,6 +1,7 @@
 package in.agriconnect;
 
-import java.net.URI;
+import java.util.HashMap;
+import java.util.Map;
 import java.net.http.*;
 import java.math.BigDecimal;
 import java.util.UUID;
@@ -17,17 +18,40 @@ abstract class ApiFixture extends IsolatedDatabase {
     static final String A = "buyer-a", B = "buyer-b", FARM = "grower-a", OTHER = "grower-b";
     static final String CART = "/me/cart", WISH = "/me/wishlist", ORDERS = "/me/orders";
     static final String SELL = "/me/products", RECEIVED = "/me/received-orders";
-    final HttpClient client = HttpClient.newHttpClient();
     final JsonMapper json = new JsonMapper();
+    private static final String PASSWORD = UUID.randomUUID().toString();
+    private static final Map<String,SessionClient> sessions = new HashMap<>();
+    private static int activePort;
+    @Autowired org.springframework.security.crypto.password.PasswordEncoder encoder;
+
+    // Only the generated test schema gets interactive fixtures. Release demo accounts have no password.
+    @org.junit.jupiter.api.BeforeEach
+    void prepare() {
+        if (activePort == port) return;
+        assertEquals(SCHEMA,db.queryForObject("select current_schema()",String.class));
+        db.update("update users set demo=false,password_hash=? where demo",encoder.encode(PASSWORD));
+        activePort = port;
+        sessions.clear();
+    }
+
+    private SessionClient client(String alias) throws Exception {
+        if (alias == null || !alias.matches("buyer-[ab]|grower-[a-f]")) {
+            var anonymous = new SessionClient(port);
+            anonymous.demoHeader = alias;
+            return anonymous;
+        }
+        synchronized (sessions) {
+            if (!sessions.containsKey(alias)) {
+                var browser = new SessionClient(port);
+                browser.signIn(alias + "@demo.invalid",PASSWORD);
+                sessions.put(alias,browser);
+            }
+            return sessions.get(alias);
+        }
+    }
 
     HttpResponse<String> request(String actor, String method, String path, String body) throws Exception {
-        String prefix = path.startsWith("/v3/") || path.startsWith("/swagger-ui/") ? "" : "/api/v1";
-        var builder = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + prefix + path))
-                .timeout(java.time.Duration.ofSeconds(20));
-        if (actor != null) builder.header("X-Demo-Actor", actor);
-        if (body != null) builder.header("Content-Type", "application/json");
-        var payload = body == null ? HttpRequest.BodyPublishers.noBody() : HttpRequest.BodyPublishers.ofString(body);
-        return client.send(builder.method(method, payload).build(), HttpResponse.BodyHandlers.ofString());
+        return client(actor).raw(method,path,body,true);
     }
 
     JsonNode call(String actor, String method, String path, String body, int code) throws Exception {

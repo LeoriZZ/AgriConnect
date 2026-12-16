@@ -1,6 +1,6 @@
 package in.agriconnect.config;
 
-import in.agriconnect.security.DemoAccess;
+import in.agriconnect.security.RuntimeMode;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.core.io.ClassPathResource;
@@ -11,10 +11,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Component
 class DemoSeed implements ApplicationRunner {
-    private final DemoAccess access;
+    private final RuntimeMode access;
     private final JdbcTemplate db;
 
-    DemoSeed(DemoAccess access, JdbcTemplate db) {
+    DemoSeed(RuntimeMode access, JdbcTemplate db) {
         this.access = access;
         this.db = db;
     }
@@ -22,7 +22,12 @@ class DemoSeed implements ApplicationRunner {
     @Override
     @Transactional
     public void run(ApplicationArguments args) {
-        if (!access.enabled()) return;
+        if (!access.demo()) {
+            if (Boolean.TRUE.equals(db.queryForObject("select exists(select 1 from users where demo)", Boolean.class))) {
+                throw new IllegalStateException("Demo records require the isolated local demo mode.");
+            }
+            return;
+        }
         String schema = db.queryForObject("select current_schema()", String.class);
         if (!"agri_demo".equals(schema) && (schema == null || !schema.matches("it_[0-9a-f]{32}"))) {
             throw new IllegalStateException("Run demo mode with DEV_SCHEMA=agri_demo.");

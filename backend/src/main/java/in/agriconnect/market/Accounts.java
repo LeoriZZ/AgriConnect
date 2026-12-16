@@ -11,6 +11,9 @@ class Account extends RecordTime {
     String email;
     boolean demo;
     boolean enabled;
+    String fullName;
+
+    boolean active() { return enabled; }
 }
 
 @Entity
@@ -34,6 +37,16 @@ class Farmer extends RecordTime {
     String farmName;
     String district;
     boolean verified;
+    String description;
+    String location;
+    String city;
+    String state;
+    String specialties;
+    String contactPreference;
+    String verificationStatus;
+    String verificationReason;
+    Long reviewedBy;
+    java.time.Instant reviewedAt;
 }
 
 @Entity
@@ -46,6 +59,7 @@ class Address extends RecordTime {
     Account owner;
     @Embedded Destination destination;
     boolean isDefault;
+    boolean deleted;
 }
 
 @Embeddable

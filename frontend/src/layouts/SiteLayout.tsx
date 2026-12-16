@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { MapPin, RefreshCw } from 'lucide-react'
 import { Brand } from '../components/Brand'
+import { AccountMenu } from '../features/auth/AccountMenu'
 import { useResource } from '../hooks/useResource'
 import { getHealth } from '../services/api'
 
@@ -24,7 +25,10 @@ export function SiteLayout({ children }: { children: ReactNode }) {
           {pages.map(([hash, label]) =>
             <a key={hash} href={hash} aria-current={hash === current ? 'location' : undefined}>{label}</a>)}
         </nav>
-        <span className="location"><MapPin size={18} aria-hidden /> Karnataka, India</span>
+        <div className="location">
+          <span className="hidden items-center gap-1 xl:flex"><MapPin size={18} aria-hidden /> Karnataka, India</span>
+          <AccountMenu route={current} />
+        </div>
       </header>
       <main id="main">{children}</main>
       <footer className="flex flex-wrap items-center justify-between gap-4">

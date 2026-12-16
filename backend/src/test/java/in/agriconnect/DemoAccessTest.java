@@ -1,33 +1,42 @@
 package in.agriconnect;
 
-import in.agriconnect.security.DemoAccess;
+import in.agriconnect.security.RuntimeMode;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.env.MockEnvironment;
 import org.springframework.mock.web.MockHttpServletRequest;
 import static org.junit.jupiter.api.Assertions.*;
 
 class DemoAccessTest {
-    @Test void requiresExactlyDevAndLoopback() {
-        var env = new MockEnvironment().withProperty("app.demo", "true").withProperty("server.address", "127.0.0.1");
-        assertFalse(new DemoAccess(env).enabled());
+    @Test void rejectsInsecureProductionCookiesAndMixedDemoSettings() {
+        var env = new MockEnvironment().withProperty("server.servlet.session.cookie.secure","false");
         env.setActiveProfiles("prod");
-        assertFalse(new DemoAccess(env).enabled());
-        env.setActiveProfiles("dev", "prod");
-        assertFalse(new DemoAccess(env).enabled());
+        assertThrows(IllegalStateException.class, () -> new RuntimeMode(env));
         env.setActiveProfiles("dev");
-        var access = new DemoAccess(env);
-        assertTrue(access.enabled());
+        env.setProperty("server.address","127.0.0.1");
+        env.setProperty("DEV_SCHEMA","agri_demo");
+        assertThrows(IllegalStateException.class, () -> new RuntimeMode(env));
+    }
+
+    @Test void requiresExactlyDevAndLoopback() {
+        var env = new MockEnvironment().withProperty("app.demo","true").withProperty("server.address","127.0.0.1");
+        assertThrows(IllegalStateException.class, () -> new RuntimeMode(env));
+        env.setActiveProfiles("prod");
+        assertThrows(IllegalStateException.class, () -> new RuntimeMode(env));
+        env.setActiveProfiles("dev","prod");
+        assertThrows(IllegalStateException.class, () -> new RuntimeMode(env));
+        env.setActiveProfiles("dev");
+        var mode = new RuntimeMode(env);
+        assertTrue(mode.demo());
         var request = new MockHttpServletRequest();
         request.setRemoteAddr("127.0.0.1");
         request.setServerName("localhost");
-        request.addHeader(DemoAccess.HEADER,"buyer-a");
-        assertNotNull(access.email(request));
+        assertTrue(mode.docs(request));
         request.setServerName("other.invalid");
-        assertNull(access.email(request));
+        assertFalse(mode.docs(request));
         request.setServerName("localhost");
         request.setRemoteAddr("192.0.2.1");
-        assertNull(access.email(request));
+        assertFalse(mode.docs(request));
         env.setProperty("server.address","0.0.0.0");
-        assertFalse(new DemoAccess(env).enabled());
+        assertThrows(IllegalStateException.class, () -> new RuntimeMode(env));
     }
 }

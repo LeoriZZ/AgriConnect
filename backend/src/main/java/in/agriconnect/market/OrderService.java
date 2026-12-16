@@ -37,7 +37,7 @@ class OrderService {
             return view(existing, null);
         }
 
-        Address address = addresses.findByIdAndOwnerId(input.addressId(), customer.id)
+        Address address = addresses.findByIdAndOwnerIdAndDeletedFalse(input.addressId(), customer.id)
                 .orElseThrow(() -> missing("Address"));
         List<Long> ids = carts.productIds(customer.id);
         if (ids.isEmpty()) throw conflict("Your cart is empty.");

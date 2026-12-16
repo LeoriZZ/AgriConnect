@@ -16,7 +16,7 @@ public class CatalogController {
 
     @GetMapping("/products")
     public Results<ProductView> products(@ParameterObject @Valid @ModelAttribute Search filter) {
-        return service.search(filter, null);
+        return service.search(filter, null, false);
     }
 
     @GetMapping("/products/{id}")
@@ -28,11 +28,18 @@ public class CatalogController {
     @GetMapping("/farmers/{slug}/products")
     public Results<ProductView> storeProducts(@PathVariable String slug,
             @ParameterObject @Valid @ModelAttribute Search filter) {
-        return service.search(filter, slug);
+        return service.search(filter, slug, false);
     }
 
-    @GetMapping("/me/farm")
-    public Storefront profile() { return service.store(null); }
+    @GetMapping("/me/products")
+    public Results<ProductView> myProducts(@ParameterObject @Valid @ModelAttribute Search filter) {
+        return service.search(filter, null, true);
+    }
+
+    @PutMapping("/me/products/{id}/publication")
+    public ProductView publish(@PathVariable long id, @Valid @RequestBody AccountApi.Publication input) {
+        return service.publish(id, input.published());
+    }
 
     @PostMapping("/me/products")
     @ResponseStatus(HttpStatus.CREATED)

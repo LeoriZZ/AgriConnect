@@ -1,19 +1,90 @@
-# AgriConnect HTTP API · Phase 2
+# AgriConnect HTTP API · Phase 3
 
 Local base `http://127.0.0.1:8080/api/v1`. JSON bodies use Content-Type application/json. All amounts are INR. All requests use the methods below. GET and DELETE take no body. State-changing methods with no input also take no body.
 
-## Access
+## Access and session lifecycle
 
-Run `.\start-api.cmd demo` to enable the local fixture aliases and [Swagger UI](http://127.0.0.1:8080/swagger-ui/index.html). The [OpenAPI JSON](http://127.0.0.1:8080/v3/api-docs) includes parameters and DTO schemas. Both documentation paths are restricted to the loopback demo.
+Use [Swagger UI](http://127.0.0.1:8080/swagger-ui/index.html) and [OpenAPI JSON](http://127.0.0.1:8080/v3/api-docs) only in loopback development. Start the standard launcher without arguments. Demo mode provides fictional read-only listings and disables registration. X-Demo-Actor has been retired. Use [SECURITY.md](SECURITY.md) for the authentication model, administrator creation and limitations.
 
-Public reads require no header. For `/me` use the `X-Demo-Actor` header with exactly one role alias from the following table. These aliases are deliberately public, local-only demonstration selectors. Never use real customer data. Full authentication is planned for Phase 3.
+1. Execute GET /auth/csrf. Retain the AGRISESSION cookie. For every POST, PUT or DELETE send the returned token in X-CSRF-TOKEN. Swagger supplies an input for this header.
+2. Register a customer or farmer. Sign in with POST /auth/login. The server discards the anonymous session and sets a new HttpOnly cookie. Obtain a fresh token after login. Keep one browser session per identity.
+3. GET /auth/session restores the current account after refresh. For protected routes, expect 401 if the session is missing or revoked and 403 for an incorrect role or missing CSRF token.
+4. POST /auth/logout invalidates the session. Request a new token for the next sign-in. Clients must include credentials on cross-origin requests.
 
-| Role | Alias |
-| --- | --- |
-| Customer | buyer-a or buyer-b |
-| Farmer | grower-a through grower-f |
+| Method | Path | Body and result |
+| --- | --- | --- |
+| GET | /auth/csrf | Public, 200 object with token |
+| POST | /auth/register | Public, registration body → 201 account. The browser follows this with login. |
+| POST | /auth/login | Public, email and password → 200 account and new session |
+| GET | /auth/session | 200 account or 204 for a visitor |
+| GET | /auth/me | Signed in, 200 account |
+| POST | /auth/logout | CSRF required, 204 session ended |
+| PUT | /auth/password | Signed in, currentPassword, password and confirmation → 204. Sign in again on every device. |
+| GET | /me/profile | Any signed-in role, 200 own account |
+| PUT | /me/profile | Any signed-in role, fullName and optional phone → 200 account. Omission clears phone. |
 
-The server maps the alias to an enabled demo account. A farmer needs a verified farm. Default and production runs deny private access. An ID in a URL always identifies a resource. User IDs, farmer IDs and computed fields have no place in purchase bodies. Unknown JSON fields are rejected.
+Registration example with placeholders. Replace the placeholders locally. Use an email you control for real accounts.
+
+~~~json
+{
+  "fullName":"Sample Grower",
+  "email":"grower@example.invalid",
+  "phone":null,
+  "role":"FARMER",
+  "password":"<unique passphrase>",
+  "confirmation":"<unique passphrase>"
+}
+~~~
+
+Login accepts only email and password. New passwords must match confirmation and have 15–128 characters. Names require 1–100 nonblank characters, email is trimmed, lowercased and limited to 254 characters, and optional phone accepts 10–15 digits with an optional leading plus. Use CUSTOMER or FARMER at registration. An ADMIN requires explicit console setup. Role, email, account status and verification fields cannot be changed through profile updates.
+
+~~~json
+{"id":42,"fullName":"Sample Grower","email":"grower@example.invalid","phone":null,"role":"FARMER","status":"ACTIVE","createdAt":"2026-12-16T10:00:00Z"}
+~~~
+
+## Administration
+
+All routes in this section require ADMIN. List queries use page (default 0, maximum 100000) and size (default 20, range 1–50). Each mutation requires a nonblank reason up to 500 characters, stored with the action, actor, target and timestamp.
+
+| Method | Path | Parameters and result |
+| --- | --- | --- |
+| GET | /admin/users | Optional q (email or name substring), role, status, page, size → 200 paged non-demo accounts |
+| PUT | /admin/users/{id}/status | `{"status":"SUSPENDED","reason":"Pending review"}` or ACTIVE → 200 account. Admin targets are forbidden. |
+| GET | /admin/farmers | status defaults to PENDING, also APPROVED or REJECTED, page, size → 200 paged applications |
+| PUT | /admin/farmers/{id}/verification | `{"decision":"APPROVED","reason":"Storefront reviewed"}` or REJECTED → 200 farm profile. Use farmer userId. |
+| PUT | /admin/products/{id}/moderation | `{"hidden":true,"reason":"Review listing"}` or false → 204 |
+| GET | /admin/metrics | 200 counts for accounts, pendingFarms, listings (unarchived) and orders |
+
+## Customer address writes
+
+Only CUSTOMER may manage these resources. An address must have a recipient (100 characters maximum), line1 (180), city and state (80 each) and a six-digit PIN beginning with 1–9. The first address is primary. Deleting the primary selects the next saved address if available. Previous orders retain their original delivery snapshots.
+
+| Method | Path | Body and result |
+| --- | --- | --- |
+| POST | /me/addresses | Address body → 201 address |
+| PUT | /me/addresses/{id} | Full replacement address → 200 address |
+| PUT | /me/addresses/{id}/default | No body → 200 primary address |
+| DELETE | /me/addresses/{id} | 204 remove from saved addresses |
+
+~~~json
+{"recipient":"Sample Buyer","line1":"1 Market Road","city":"Mysuru","state":"Karnataka","pin":"570001"}
+~~~
+
+## Farmer profile and publishing
+
+Only FARMER may use these routes and the listing and report operations below. Use GET /me/farm for the private profile, including userId, farmerName, slug, verification and reason. Contact preferences are NONE, EMAIL or PHONE. PHONE requires an account phone. All profile input fields are required. Name, description, location and specialties have limits of 100, 1200, 160 and 300 characters. City, district and state each allow 80. Do not include private details in public descriptions.
+
+| Method | Path | Body and result |
+| --- | --- | --- |
+| PUT | /me/farm | Full farm profile → 200. Submits or resubmits for PENDING review. |
+| GET | /me/products | Same query fields as public search → 200 own unarchived listings including drafts and moderated products |
+| PUT | /me/products/{id}/publication | `{"published":true}` or false → 200 product. Publishing requires approval and no moderation block. |
+
+~~~json
+{"farmName":"Market Garden","description":"Seasonal vegetables","location":"Village road","city":"Mysuru","district":"Mysuru","state":"Karnataka","specialties":"Carrots and beans","contactPreference":"EMAIL"}
+~~~
+
+New listings from unapproved sellers start as drafts. Approved sellers create published products. The public catalog requires approval, active account, published state and a listing free of moderation or archive restrictions. A previously published listing can reappear when its seller regains approval. Moderation cannot be cleared through a farmer edit.
 
 ## Public reads
 
@@ -44,7 +115,7 @@ Example `GET /products?q=tomato&category=vegetables&available=true&sort=PRICE_AS
   "items": [{
     "id": 12, "name": "Farm Tomatoes", "description": "Demo harvest. Winter picking, firm and ripe for sambar",
     "farmer": "kolar-valley-farm", "category": "vegetables", "unit": "KG", "price": 32.50,
-    "harvestDate": "2026-12-15", "availableQty": 45, "available": true, "archived": false,
+    "harvestDate": "2026-12-15", "availableQty": 45, "available": true, "archived": false, "published": true, "moderated": false,
     "images": [{"storageKey":"produce/tile-1","altText":"Farm Tomatoes"}],
     "createdAt":"2026-12-16T07:00:00Z", "updatedAt":"2026-12-16T07:00:00Z"
   }],
@@ -56,7 +127,7 @@ Example `GET /products?q=tomato&category=vegetables&available=true&sort=PRICE_AS
 
 | Method | Path | Body and result |
 | --- | --- | --- |
-| GET | /me/farm | 200 own storefront. Use its slug in the public farm products path. |
+| GET | /me/farm | 200 own private profile. Use its slug in the public farm products path. |
 | POST | /me/products | Listing with initialStock → 201 product |
 | PUT | /me/products/{id} | Complete listing omitting initialStock → 200 product. Unit cannot change. |
 | DELETE | /me/products/{id} | 204 archive. Previously ordered lines retain their snapshots. |
@@ -87,6 +158,8 @@ Names and descriptions are required, with limits of 120 and 1500 characters. Use
 Images is a required array of 0–8 entries. Each needs unique storageKey within the listing and nonblank altText, both at most 160 characters. Keys allow slash-separated ASCII alphanumerics, underscores and hyphens with an optional png, jpg, jpeg or webp extension. The key `produce/tile-N` references tile 1–16 in the local 4×4 sheet in reading order. No file upload occurs.
 
 ## Customer purchases
+
+These routes require CUSTOMER.
 
 | Method | Path | Body and result |
 | --- | --- | --- |
@@ -137,7 +210,9 @@ Each seller advances all their lines together through PENDING → CONFIRMED → 
 | Status | Handling |
 | --- | --- |
 | 400 | Invalid JSON, field values, price bounds or unit. Validation responses can include an errors array. |
-| 403 | Unavailable fixture, wrong role, disallowed origin or denied path. CORS rejections may be plain text or hidden by the browser. |
+| 401 | Missing or revoked authentication, or incorrect credentials |
+| 429 | Login or password verification throttled |
+| 403 | Wrong role, invalid CSRF token, disallowed origin or denied path. CORS rejections may be plain text or hidden by the browser. |
 | 404 | Missing, archived or inaccessible resource |
 | 405 / 415 | Unsupported method or media type on an authorized route |
 | 409 | Stock conflict, empty cart, replay mismatch, constraint conflict or invalid transition |
@@ -149,4 +224,4 @@ Example problem response
 {"status":409,"title":"Conflict","detail":"Your cart is empty.","instance":"/api/v1/me/orders"}
 ~~~
 
-Development CORS defaults to http://localhost:5173 and http://127.0.0.1:5173. The current frontend only calls health and categories. Its API client validates response shapes, supports cancellation and applies a ten-second timeout.
+Development CORS defaults to http://localhost:5173 and http://127.0.0.1:5173. The frontend uses health, categories and account endpoints. Storefront management and checkout can be tested in Swagger.

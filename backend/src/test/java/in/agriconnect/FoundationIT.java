@@ -40,12 +40,12 @@ class FoundationIT extends IsolatedDatabase {
 
     @Test
     void rejectsUnknownOriginsAndRoutes() throws Exception {
-        for (String path : new String[]{"/v3/api-docs","/swagger-ui/index.html","/api/v1/me/cart"}) {
+        for (String path : new String[]{"/api/v1/me/cart","/api/v1/admin/users"}) {
             var request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path))
                     .header("X-Demo-Actor", "buyer-a").GET().build();
-            assertEquals(403, client.send(request, HttpResponse.BodyHandlers.ofString()).statusCode());
+            assertEquals(401, client.send(request, HttpResponse.BodyHandlers.ofString()).statusCode());
         }
         assertEquals(403, get("health", "https://unlisted.invalid").statusCode());
-        assertEquals(403, get("unmapped", "http://127.0.0.1:5173").statusCode());
+        assertEquals(401, get("unmapped", "http://127.0.0.1:5173").statusCode());
     }
 }

@@ -2,13 +2,15 @@
 
 ## Applied schema
 
-[Flyway V1](backend/src/main/resources/db/migration/V1__create_categories.sql) creates categories and four baseline records. [V2](backend/src/main/resources/db/migration/V2__marketplace.sql) adds timestamps and twelve other tables. Flyway also maintains its schema history. In a fresh demo schema [seed.sql](backend/src/main/resources/demo/seed.sql) adds two categories, eight fictional users, their profiles, two addresses, 36 listings, stock and selected references to original image tiles.
+[Flyway V1](backend/src/main/resources/db/migration/V1__create_categories.sql) creates categories and four baseline records. [V2](backend/src/main/resources/db/migration/V2__marketplace.sql) adds timestamps and twelve other tables. [V3](backend/src/main/resources/db/migration/V3__accounts_and_moderation.sql) extends these tables and adds admin_audit, bringing the total to 14 application tables. Flyway also maintains its schema history. In a fresh demo schema [seed.sql](backend/src/main/resources/demo/seed.sql) adds two categories, eight fictional users, their profiles, two addresses, 36 listings, stock and selected references to original image tiles.
 
 ~~~mermaid
 erDiagram
     users ||--o| customer_profiles : extends
     users ||--o| farmer_profiles : extends
     users ||--o{ addresses : saves
+    users ||--o{ admin_audit : performs
+    users o|--o{ farmer_profiles : reviews
     farmer_profiles ||--o{ products : lists
     categories ||--o{ products : groups
     products ||--o{ product_images : illustrates
@@ -25,16 +27,16 @@ erDiagram
     farmer_profiles ||--o{ order_items : supplies
 ~~~
 
-All tables use bigint generated identity primary keys unless a shared key is listed below. Each has created_at and updated_at timestamps with time zone, database defaults and an update trigger. All business columns are required. The service creates one inventory row per listing and one delivery snapshot plus at least one item per successful purchase.
+The audit table has a creation timestamp only. The following timestamp conventions apply to the other tables. All tables use bigint generated identity primary keys unless a shared key is listed below. Each has created_at and updated_at timestamps with time zone, database defaults and an update trigger. Profile phone, legacy credentials and review metadata can be absent. The service creates one inventory row per listing and one delivery snapshot plus at least one item per successful purchase.
 
 | Table | Relationships and constraints | Indexes and access patterns |
 | --- | --- | --- |
-| users | Trimmed email, demo and enabled flags default false. Login credentials are deferred. | Unique lower(email) |
+| users | Trimmed email, demo and enabled flags default false. Role, full name, optional phone, password hash, password change time and authentication version. | Unique lower(email) |
 | customer_profiles | user_id shared PK and FK to users, nonblank display_name | Buyer lock and profile lookup |
-| farmer_profiles | user_id shared PK and FK to users, unique lowercase slug, farm_name, district, verified | (district, verified) |
-| addresses | user_id FK to users, recipient, line1, city, state, six-digit PIN and is_default | user_id, partial unique default per owner, unique (id, user_id) for ownership FK |
+| farmer_profiles | user_id shared PK and FK to users, unique lowercase slug, farm_name, district, location, city, state, description, specialties, contact preference, verification state and reviewer | (district, verified) |
+| addresses | user_id FK to users, recipient, line1, city, state, six-digit PIN, is_default and deleted flags | user_id, partial unique default per owner, unique (id, user_id) for ownership FK |
 | categories | Unique slug, nonblank trimmed name, unique positive display_order | Unique lower(name) |
-| products | farmer_id and category_id FKs, nonblank name and description, positive price, unit KG/PIECE/BUNCH, non-future harvest date, archived flag | Category and farmer with archive flag, active price, lower(name) and newest indexes, unique (id, farmer_id) |
+| products | farmer_id and category_id FKs, nonblank name and description, positive price, unit KG/PIECE/BUNCH, non-future harvest date, published, moderated and archived flags | Category and farmer with archive flag, active price, lower(name) and newest indexes, unique (id, farmer_id) |
 | product_images | product_id FK with cascade on physical deletion, storage_key, alt_text, position 0–7 | Unique position and unique key per product. The same artwork may illustrate different listings. |
 | inventory | product_id shared PK and FK, nonnegative available_qty and low_stock_threshold | Partial index for stock at or below threshold |
 | cart_items | FKs to customer_profiles and products, positive quantity | Unique (customer_id, product_id), product_id index |
@@ -44,6 +46,15 @@ All tables use bigint generated identity primary keys unless a shared key is lis
 | order_items | order_id and farmer_id FKs plus composite (product_id, farmer_id) FK. Purchased name, unit, quantity, price, subtotal and checked status | Unique (order_id, product_id), (farmer_id, status, order_id), product_id |
 
 Search uses literal case-insensitive substring matching. The ordinary name index does not accelerate every substring query. Revisit query plans on realistic volumes before adding specialized indexes. Foreign keys preserve purchase history. Listing deletion archives the product. Changes to saved addresses or live prices do not rewrite existing snapshots.
+
+## Phase 3 identity and audit invariants
+
+- V3 preserves existing account IDs and profile keys. Migrated names and roles come from the existing profiles. Legacy identities without hashes cannot sign in. Demo accounts must have null hashes. New credentials use salted hashes. The existing enabled column maps to ACTIVE or SUSPENDED. Role is constrained to CUSTOMER, FARMER or ADMIN. Password changes and account state transitions advance auth_version.
+- Verification is PENDING, APPROVED or REJECTED. A check keeps the verified flag consistent with APPROVED. The reviewer references users and the review reason and timestamp are retained. Resubmission clears the current review, while event history remains in admin_audit.
+- Existing listings retain their previous publication state through the migration. The new default is draft. A seller cannot clear moderated through their own endpoints. Public listing indexes and account search and review indexes support the new filters.
+- Deleted addresses remain linked to historical orders but cannot be primary or selected for new orders. Order delivery snapshots are separate.
+- admin_audit uses a generated bigint key, actor_id FK, action, target_type, target_id, nonblank reason and created_at. Target IDs refer to the entity named by target_type. Indexes cover actor history and target history. No audit update or delete API exists.
+- Browser sessions are intentionally process-local. No session table is required. Credentials, review status, marketplace data and audit records persist across restarts.
 
 ## Financial and inventory invariants
 
@@ -59,7 +70,7 @@ The normal launcher uses public. The optional demo launcher uses agri_demo, whic
 
 ## Planned extensions
 
-Future migrations add credentials, roles and account lifecycle, then favourite farmers, verified reviews, coupons and notifications.
+Future migrations may add favourite farmers, verified reviews, coupons and notifications.
 
 ~~~mermaid
 erDiagram

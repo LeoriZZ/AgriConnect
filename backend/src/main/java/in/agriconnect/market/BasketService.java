@@ -64,7 +64,7 @@ class BasketService {
     void clear() { carts.clear(actor.customer().id); }
 
     private Product product(long id) {
-        return products.findDetailedByIdAndArchivedFalse(id).orElseThrow(() -> missing("Product"));
+        return products.findDetailedByIdAndArchivedFalse(id).filter(Product::visible).orElseThrow(() -> missing("Product"));
     }
 
     List<ProductView> wishlist() {
@@ -87,7 +87,7 @@ class BasketService {
     static Shipping shipping(Destination d) { return new Shipping(d.recipient, d.line1, d.city, d.state, d.pin); }
 
     List<AddressView> addresses() {
-        return addresses.findByOwnerIdOrderById(actor.customer().id).stream()
+        return addresses.findByOwnerIdAndDeletedFalseOrderById(actor.customer().id).stream()
                 .map(a -> new AddressView(a.id, shipping(a.destination), a.isDefault)).toList();
     }
 }

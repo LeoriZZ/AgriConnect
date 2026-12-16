@@ -1,32 +1,44 @@
 package in.agriconnect.config;
 
-import in.agriconnect.security.DemoAccess;
-import io.swagger.v3.oas.models.OpenAPI;
+import io.swagger.v3.oas.models.*;
 import io.swagger.v3.oas.models.info.Info;
 import io.swagger.v3.oas.models.parameters.HeaderParameter;
 import io.swagger.v3.oas.models.media.StringSchema;
+import io.swagger.v3.oas.models.security.*;
+import io.swagger.v3.oas.models.responses.*;
 import org.springdoc.core.customizers.OpenApiCustomizer;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
-import org.springframework.context.annotation.Profile;
+import org.springframework.context.annotation.*;
 
 @Configuration
 @Profile("dev & !prod")
 class ApiDocs {
     @Bean
     OpenAPI marketplaceApi() {
-        return new OpenAPI().info(new Info().title("AgriConnect · local demonstration").version("v1")
-                .description("Fictional data. Use buyer-a or buyer-b for shopping and grower-a through grower-f for farm operations."));
+        var session = new SecurityScheme().type(SecurityScheme.Type.APIKEY)
+                .in(SecurityScheme.In.COOKIE).name("AGRISESSION");
+        return new OpenAPI().components(new Components().addSecuritySchemes("session",session))
+                .info(new Info().title("AgriConnect · local API").version("v1").description(
+                    "Use GET /api/v1/auth/csrf and copy token into X-CSRF-TOKEN for writes. "
+                    + "Login sets an HttpOnly session cookie automatically. Refresh the token after login or logout. "
+                    + "Admin routes require ADMIN. See API_SPECIFICATION.md for farmer and customer routes."));
     }
 
     @Bean
-    OpenApiCustomizer demoHeader() {
-        return api -> api.getPaths().forEach((path, item) -> {
-            if (path.startsWith("/api/v1/me/")) {
-                item.readOperations().forEach(op -> op.addParametersItem(new HeaderParameter()
-                        .name(DemoAccess.HEADER).required(true).schema(new StringSchema())
-                        .description("Development fixture alias only")));
-            }
-        });
+    OpenApiCustomizer sessionRequirements() {
+        return api -> {
+            api.getPaths().addPathItem("/api/v1/auth/logout", new PathItem().post(new Operation()
+                    .operationId("logout").addTagsItem("auth-controller")
+                    .responses(new ApiResponses().addApiResponse("204",new ApiResponse().description("Session ended")))));
+            api.getPaths().forEach((path,item) -> item.readOperationsMap().forEach((method,op) -> {
+                if (path.startsWith("/api/v1/me/") || path.startsWith("/api/v1/admin/") ||
+                        path.matches("/api/v1/auth/(me|password|logout)")) {
+                    op.addSecurityItem(new SecurityRequirement().addList("session"));
+                }
+                if (method != PathItem.HttpMethod.GET) {
+                    op.addParametersItem(new HeaderParameter().name("X-CSRF-TOKEN").required(true)
+                            .schema(new StringSchema()).description("Current token from GET /api/v1/auth/csrf"));
+                }
+            }));
+        };
     }
 }

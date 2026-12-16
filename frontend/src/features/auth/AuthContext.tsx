@@ -1,0 +1,46 @@
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+import { restore, type Account, type Role } from '../../services/auth'
+
+type Auth = {
+  user: Account | null
+  loading: boolean
+  unavailable: boolean
+  update: (user: Account | null) => void
+}
+const AuthContext = createContext<Auth | null>(null)
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [user, setUser] = useState<Account | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [unavailable, setUnavailable] = useState(false)
+  useEffect(() => {
+    let active = true
+    restore().then(account => { if (active) setUser(account) })
+      .catch(() => { if (active) setUnavailable(true) })
+      .finally(() => { if (active) setLoading(false) })
+    return () => { active = false }
+  }, [])
+  function update(account: Account | null) {
+    setUnavailable(false)
+    setUser(account)
+  }
+  return <AuthContext.Provider value={{ user, loading, unavailable, update }}>{children}</AuthContext.Provider>
+}
+
+export function useAuth() {
+  const state = useContext(AuthContext)
+  if (!state) throw new Error('AuthProvider is missing.')
+  return state
+}
+
+export function ProtectedRoute({ roles, children, fallback }: {
+  roles?: Role[]
+  children: (user: Account) => ReactNode
+  fallback: ReactNode
+}) {
+  const { user, loading } = useAuth()
+  if (loading) return <p role="status">Checking session…</p>
+  if (!user) return fallback
+  if (roles && !roles.includes(user.role)) return <p role="alert">Access denied.</p>
+  return children(user)
+}

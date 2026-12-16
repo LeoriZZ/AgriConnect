@@ -27,4 +27,8 @@ cd backend
 call "%MVN%" -B -ntp package
 if errorlevel 1 exit /b 1
 if defined JAVA_HOME set "PATH=%JAVA_HOME%\bin;%PATH%"
-java -jar target\agriconnect-2.0.0-SNAPSHOT.jar
+if /i "%~1"=="admin" (
+  java -jar target\agriconnect-2.0.0-SNAPSHOT.jar --setup-admin --server.port=0
+) else (
+  java -jar target\agriconnect-2.0.0-SNAPSHOT.jar
+)

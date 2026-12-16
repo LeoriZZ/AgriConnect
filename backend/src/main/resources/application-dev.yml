@@ -9,12 +9,16 @@ spring:
     schemas: ${DEV_SCHEMA:public}
 server:
   address: 127.0.0.1
+  servlet:
+    session:
+      cookie:
+        secure: false
 app:
   demo: ${DEMO_MODE:false}
   origins: ${DEV_ORIGINS:http://localhost:5173,http://127.0.0.1:5173}
 springdoc:
   api-docs:
-    enabled: ${DEMO_MODE:false}
+    enabled: true
   swagger-ui:
-    enabled: ${DEMO_MODE:false}
+    enabled: true
     disable-swagger-default-url: true

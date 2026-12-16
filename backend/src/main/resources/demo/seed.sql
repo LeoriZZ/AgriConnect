@@ -3,18 +3,18 @@ INSERT INTO categories(slug, name, display_order) VALUES
  ('herbs-spices','Herbs and spices',50), ('organic','Organic produce',60)
  ON CONFLICT (slug) DO NOTHING;
 
-INSERT INTO users(email,demo,enabled) VALUES
- ('buyer-a@demo.invalid',true,true),
- ('buyer-b@demo.invalid',true,true),
- ('grower-a@demo.invalid',true,true),
- ('grower-b@demo.invalid',true,true),
- ('grower-c@demo.invalid',true,true),
- ('grower-d@demo.invalid',true,true),
- ('grower-e@demo.invalid',true,true),
- ('grower-f@demo.invalid',true,true);
+INSERT INTO users(email,demo,enabled,role,full_name) VALUES
+ ('buyer-a@demo.invalid',true,true,'CUSTOMER','Demo buyer-a'),
+ ('buyer-b@demo.invalid',true,true,'CUSTOMER','Demo buyer-b'),
+ ('grower-a@demo.invalid',true,true,'FARMER','Demo grower-a'),
+ ('grower-b@demo.invalid',true,true,'FARMER','Demo grower-b'),
+ ('grower-c@demo.invalid',true,true,'FARMER','Demo grower-c'),
+ ('grower-d@demo.invalid',true,true,'FARMER','Demo grower-d'),
+ ('grower-e@demo.invalid',true,true,'FARMER','Demo grower-e'),
+ ('grower-f@demo.invalid',true,true,'FARMER','Demo grower-f');
 
-INSERT INTO farmer_profiles(user_id,slug,farm_name,district,verified)
- SELECT u.id, d.slug, d.farm, d.district, true FROM (VALUES
+INSERT INTO farmer_profiles(user_id,slug,farm_name,district,verified,verification_status)
+ SELECT u.id, d.slug, d.farm, d.district, true, 'APPROVED' FROM (VALUES
  ('grower-a','kolar-valley-farm','Kolar Valley Farm','Kolar'),
  ('grower-b','cauvery-orchard','Cauvery Orchard','Mandya'),
  ('grower-c','malnad-hills-farm','Malnad Hills Farm','Hassan'),
@@ -68,8 +68,8 @@ CREATE TEMP TABLE demo_list ON COMMIT DROP AS SELECT * FROM (VALUES
  ('grower-c','fruits','Robusta Bananas',48,13,'KG',3,9,'Year-round large sweet bananas')
  ) AS d(actor,slug,title,price,qty,unit,age,tile,description);
 
-INSERT INTO products(farmer_id,category_id,name,description,price,unit,harvest_date)
- SELECT u.id,c.id,d.title,'Demo harvest. ' || d.description,d.price,d.unit,current_date - d.age
+INSERT INTO products(farmer_id,category_id,name,description,price,unit,harvest_date,published)
+ SELECT u.id,c.id,d.title,'Demo harvest. ' || d.description,d.price,d.unit,current_date - d.age,true
  FROM demo_list d JOIN users u ON u.email = d.actor || '@demo.invalid'
  JOIN categories c ON c.slug = d.slug ORDER BY d.title;
 INSERT INTO inventory(product_id,available_qty,low_stock_threshold)

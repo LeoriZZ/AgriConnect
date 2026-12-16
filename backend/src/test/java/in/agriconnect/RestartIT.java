@@ -35,6 +35,6 @@ class RestartIT extends ApiFixture {
         amount("15.50",get(A,ORDERS + "/" + orderId).get("total"));
         amount("7.75",get(A,CART).get("total"));
         assertTrue(get(A,WISH).toString().contains("Restart crop"));
-        assertEquals(8,db.queryForObject("select count(*) from users where demo",Integer.class));
+        assertEquals(8,db.queryForObject("select count(*) from users where email like '%@demo.invalid'",Integer.class));
     }
 }

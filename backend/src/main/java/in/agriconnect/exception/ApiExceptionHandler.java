@@ -42,14 +42,14 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler({DataAccessException.class, TransactionException.class})
     ProblemDetail databaseUnavailable(Exception error) {
-        log.error("Database request failed", error);
+        log.error("Database request failed ({})", error.getClass().getSimpleName());
         return ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE,
                 "Marketplace data is temporarily unavailable.");
     }
 
     @ExceptionHandler(Exception.class)
     ProblemDetail unexpected(Exception error) {
-        log.error("Unhandled request failure", error);
+        log.error("Unhandled request failure ({})", error.getClass().getSimpleName());
         return ProblemDetail.forStatusAndDetail(HttpStatus.INTERNAL_SERVER_ERROR,
                 "Unable to complete this request.");
     }

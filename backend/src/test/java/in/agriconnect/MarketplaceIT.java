@@ -17,13 +17,13 @@ class MarketplaceIT extends ApiFixture {
 
     @Test void migrationsFixturesAndDocs() throws Exception {
         assertEquals(SCHEMA, db.queryForObject("select current_schema()", String.class));
-        assertEquals(2, db.queryForObject("select count(*) from flyway_schema_history where success and version in ('1','2')", Integer.class));
+        assertEquals(3, db.queryForObject("select count(*) from flyway_schema_history where success and version in ('1','2','3')", Integer.class));
         assertEquals(36, db.queryForObject("select count(*) from products where description like 'Demo harvest.%'", Integer.class));
         assertEquals(6, get(null, "/categories").size());
         assertEquals(6, db.queryForObject("select count(*) from farmer_profiles", Integer.class));
         var paths = get(null, "/v3/api-docs").get("paths");
         assertTrue(paths.has("/api/v1/products"));
-        assertTrue(paths.get("/api/v1/me/orders").get("post").toString().contains("X-Demo-Actor"));
+        assertTrue(paths.get("/api/v1/me/orders").get("post").toString().contains("X-CSRF-TOKEN"));
         assertEquals(200, request(null, "GET", "/swagger-ui/index.html", null).statusCode());
     }
 
@@ -62,13 +62,13 @@ class MarketplaceIT extends ApiFixture {
         assertEquals(1, get(null, path + "&minPrice=51&maxPrice=60").get("total").asInt());
         assertEquals(0, get(null, path + "&maxPrice=10").get("total").asInt());
         assertEquals(1, get(null, "/farmers/cauvery-orchard/products?q=ztest").get("total").asInt());
-        assertTrue(get(null, "/farmers/cauvery-orchard").get("demo").asBoolean());
+        assertFalse(get(null, "/farmers/cauvery-orchard").get("demo").asBoolean());
         assertEquals("kolar-valley-farm", get(FARM, "/me/farm").get("slug").asText());
     }
 
     @Test void rejectsBadInputAndArbitraryIdentities() throws Exception {
         for (String actor : new String[]{null, "1", "admin", "buyer-c", "grower-a"}) {
-            call(actor, "GET", CART, null, 403);
+            call(actor, "GET", CART, null, FARM.equals(actor) ? 403 : 401);
         }
         String valid = listing("Roots","2","4");
         call(A, "POST", SELL, valid, 403);
