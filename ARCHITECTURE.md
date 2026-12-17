@@ -1,10 +1,10 @@
 # AgriConnect 2.0 architecture
 
-The modular monolith shares a PostgreSQL transaction across catalog, inventory and orders. The React shell uses categories, health and session endpoints. Phase 3 adds an account boundary around the marketplace and private administrative services. See the [Windows instructions](README.md).
+AgriConnect runs as a React application and a Java service backed by PostgreSQL. Spring handles authentication, authorization and marketplace rules. A single transaction covers order creation, inventory deductions and cart clearing. See the [Windows instructions](README.md) and [frontend integration checklist](FRONTEND_INTEGRATION.md).
 
 ~~~mermaid
 flowchart LR
-    UI[React account and produce UI] -->|Credentialed HTTP| Gate
+    UI[React shop and role dashboards] -->|Credentialed HTTP| Gate
     Docs[Local Swagger UI or HTTP client] --> Gate
     subgraph Spring["Spring Boot 4.1.3 · Java 21"]
         Gate[Spring Security and CORS] --> MVC[REST controllers]
@@ -13,7 +13,7 @@ flowchart LR
         Services --> Repos[Spring Data JPA repositories]
         Services --> SQL[MarketQueries via JdbcClient]
         Repos --> Hibernate[Hibernate]
-        Flyway[Flyway V1 and V2]
+        Flyway[Flyway V1 through V3]
     end
     SQL --> DB[(PostgreSQL)]
     Hibernate --> DB
@@ -33,7 +33,7 @@ The package root is `backend/src/main/java/in/agriconnect`.
 | security | Session repository, per-request account checks, CSRF, role and environment policy |
 | exception | Problem responses with general messages for unexpected errors |
 
-In market, `MarketApi` contains public request and response records. Package-private entities and repositories keep persistence details inside the module. `CatalogService` manages product metadata, archive, stock, storefronts and reports. `BasketService` manages selections and delivery address reads. `OrderService` handles checkout and fulfilment. `Rules` owns arithmetic, measurement and state transitions. `ImageStorage` is a future adapter boundary. Only metadata is stored today.
+In `market`, `MarketApi` and `AccountApi` define request and response records. Package-private entities and repositories keep persistence details inside the module. `CatalogService` manages product metadata, archive, stock, storefronts and reports. `BasketService` manages selections and delivery address reads. `OrderService` handles checkout and fulfilment. `Rules` owns arithmetic, measurement and state transitions. `ImageStorage` is a future adapter boundary. Only metadata is stored today.
 
 Spring Data provides parameterized queries, entity graphs and specification-based pagination. Aggregate counts, delivered revenue and deterministic locks use JDBC on the same transactional datasource. Product images load in batches of 50. Order histories fetch lines and seller information together. Controllers receive DTOs built inside transaction boundaries. Open-in-view is disabled. Histories and wishlists still need pagination before large-scale use.
 
@@ -88,6 +88,34 @@ The session holds a small Identity. SessionCheck revalidates it before authoriza
 
 The default profile is prod. The launcher explicitly selects loopback dev. Swagger is restricted to this development configuration. Optional demo mode uses separate seed data without interactive accounts. Tests generate random credentials for fixture identities inside disposable PostgreSQL schemas.
 
-## Frontend and operations
+## Frontend
 
-The `frontend/src` contains layouts, pages, features, components, hooks, services, types, utilities and local assets. A central catalog client validates JSON and aborts old requests. The typed auth client requests CSRF tokens for writes. AuthProvider restores the session on refresh and ProtectedRoute gates the temporary account dialog. See the [design system](DESIGN_SYSTEM.md). The original project remains independent under legacy. Compose supplies a database for fresh checkouts. The prepared machine runs native PostgreSQL. Flyway owns schema changes and Hibernate validates them. Run all integration tests against a dedicated development database as described in the README.
+The Vite app starts at [main.tsx](frontend/src/main.tsx). [App.tsx](frontend/src/App.tsx) resolves the route, checks the required role and loads the catalog, customer pages or management workspace on demand. Hash routes keep product, storefront and account pages bookmarkable without server rewrite rules. Marketplace searches include the current filters, sort and page in the hash. Public pages and authenticated workspaces share navigation and [design tokens](DESIGN_SYSTEM.md).
+
+| Source under `frontend/src` | Responsibility |
+| --- | --- |
+| `layouts/SiteLayout.tsx` and `pages/HomePage.tsx` | Navigation, search, account links, cart drawer, category links and discovery sections |
+| `features/auth` and `utils/routes.ts` | Restore the account, show the relevant sign-in or access-denied screen, and edit profile or password |
+| `services/api.ts`, `services/auth.ts` and `types/api.ts` | Credentialed requests, CSRF, typed contracts, error details and session lifecycle |
+| `hooks/useApi.ts` | Load a resource, report loading or failure, allow retries and abort obsolete requests |
+| `hooks/useShop.tsx` | Keep the current customer’s server-provided cart and wishlist in sync with buttons, counters and the drawer |
+| `features/catalog` | Search, product gallery, related products, farm directory and storefronts |
+| `features/buyer` | Address book, order review, confirmation, history, cancellation and per-farm status timelines |
+| `features/workspace` | Listing and inventory editors, farmer fulfilment, sales charts and administrator actions |
+| `components` | Shared controls, native dialogs, feedback and illustration lookup for WebP assets in `frontend/public` |
+
+### Ownership and state
+
+The frontend includes cookies on every API request and fetches a CSRF token before a write. A private resource returning HTTP 401 clears the current account and opens the expired-session page. A wrong password on the change-password form also returns 401, so the form checks the session before redirecting. Client route guards control which views render. Spring checks every protected request independently.
+
+`ShopProvider` is keyed by account ID. Switching users discards the old account’s UI state. The server persists the cart, wishlist, delivery addresses and orders. The browser keeps only the current view and in-progress form values in memory. On checkout it submits the address ID and an idempotency key. The key is reused for an unchanged review during a retry on that page. After a reload or uncertain response, check order history before placing another order.
+
+### Data presentation
+
+Farm discovery reads product pages, gathers distinct public slugs and resolves the public profiles in batches. Only listed farms appear in the directory. For cart grouping the client looks up public product details, since cart lines omit the farm and photo. The cart endpoint still supplies the price, subtotal and purchasability of each line, including withdrawn items.
+
+The farmer overview reads inventory and delivered sales reports. Charts aggregate the signed-in farm’s order portions by their original order date in India. The API exposes current status and creation time. It does not supply delivery timestamps or a history of status changes. The public verification label comes from the storefront response. The interface omits reviews and ratings until a review service exists.
+
+## Operations
+
+The original project remains independent under `legacy`. Compose supplies a database for fresh checkouts. The prepared machine runs native PostgreSQL. Flyway owns schema changes and Hibernate validates them. Run integration tests against a dedicated development database as described in the [README](README.md#verify). Keep disposable authenticated browser accounts in a separate development schema from both normal accounts and `agri_demo`.

@@ -1,6 +1,12 @@
 # AgriConnect 2.0
 
-AgriConnect connects Karnataka farms with households. Phase 3 adds persistent accounts, Spring Security sessions, customer addresses, seller approval, listing moderation and administrator auditing to the Phase 2 marketplace. React has temporary authentication controls. Use Swagger to exercise the business workflows until the Phase 4 frontend is built.
+AgriConnect connects Karnataka farms with households. Customers can discover growers, compare harvests and order from several farms in one checkout. Farmers manage their storefront, listings, inventory and deliveries. Administrators review farms, accounts and public listings.
+
+The Phase 4 interface uses React, TypeScript and Vite. The Java 21 Spring Boot API manages sessions, authorization, inventory, totals and order transactions in PostgreSQL. The [frontend integration checklist](FRONTEND_INTEGRATION.md) maps each page to the API and lists remaining work.
+
+See the [Phase 4 test results and screenshot gallery](PHASE4_QA.md) for the customer, farmer and administrator journeys.
+
+**Local demonstration only.** Placing an order saves it and updates stock. AgriConnect does not collect payment or arrange physical delivery.
 
 The v2 branch contains the new application. The original mini project is in [legacy](legacy/README.md) on this branch and at the root of main. The two applications both default to port 8080. Run one at a time.
 
@@ -22,7 +28,14 @@ Set-Location D:\javam\frontend
 npm.cmd run dev
 ```
 
-The local setup uses 127.0.0.1 on ports 5173 for Vite, 8080 for Spring and 55432 for the portable database. The Windows launcher explicitly selects dev. Run `.\start-api.cmd` for accounts and local Swagger on the public database schema. The optional `.\start-api.cmd demo` loads the isolated read-only demonstration catalog in agri_demo. The JAR defaults to prod when run directly. Stop the frontend and API with Ctrl+C in their respective terminals. The portable database stores files under the ignored .local directory. Stop it separately from the project root.
+Open [AgriConnect](http://127.0.0.1:5173/) after both processes start. The prepared setup uses loopback ports 5173 for Vite, 8080 for Spring and 55432 for the portable database. Use `127.0.0.1` consistently across the UI and API so session cookies work.
+
+| Local mode | API command from `D:\javam` | What to expect |
+| --- | --- | --- |
+| Accounts and orders | `.\start-api.cmd` | The `public` schema starts with four categories. Products appear once approved farmers publish them. |
+| Read-only catalog | `.\start-api.cmd demo` | The isolated `agri_demo` schema contains six categories, 36 products, six fictional farms and two fictional buyers. Registration and demo account login are disabled. |
+
+Stop the API with Ctrl+C before switching modes, then refresh the website. Stop the frontend separately with Ctrl+C. The launcher selects the development profile. The JAR defaults to production when started directly. The portable database keeps its files under the ignored `.local` directory. Stop it separately from the project root.
 
 ```powershell
 & .\.local\node_modules\@embedded-postgres\windows-x64\native\bin\pg_ctl.exe -D .local\pgdata -m fast -w stop
@@ -46,13 +59,15 @@ npm.cmd ci --prefix frontend
 
 In the second window, run the UI commands above. Compose publishes PostgreSQL on loopback port 5433 by default. Use `docker compose stop db` to stop it while preserving the volume. A native PostgreSQL 17 installation works too. Create a dedicated empty database with a local role that owns its schema, then set POSTGRES_DB, POSTGRES_USER, POSTGRES_PASSWORD and POSTGRES_PORT in .env. Use plain KEY=value lines. Start the API from the backend directory when running manually so Spring resolves ../.env.
 
-## Local accounts
+## Try a full order locally
 
 1. In normal mode open [registration](http://127.0.0.1:5173/#register) and select Customer or Farmer. Use a unique email for each local test account, a full name and a password-manager-generated passphrase of 15–128 characters. Phone is optional. There are no shared passwords.
-2. After automatic sign-in, reload to verify restoration. Use My account or My farm to sign out. Use separate browser profiles for simultaneous users. The website and Swagger share a session when both use 127.0.0.1.
+2. After automatic sign-in, reload to check session restoration. Use the account menu to sign out or switch to a separate browser profile for each role.
 3. To create an administrator, stop the API with Ctrl+C if it is running in your terminal. In an interactive PowerShell window run `.\start-api.cmd admin` from the root. Enter a new email and use the hidden password prompts. The command exits after setup. Start the API again. If the server is already running elsewhere and the JAR has been built, use the direct command below to avoid rebuilding a locked JAR.
-4. In [Swagger UI](http://127.0.0.1:8080/swagger-ui/index.html) execute GET /api/v1/auth/csrf and paste token into X-CSRF-TOKEN for writes. Sign in through the website or POST /auth/login. Get a fresh token after changing sessions. Never put the session ID in a form.
-5. A farmer completes PUT /me/farm. The administrator reviews GET /admin/farmers and PUT /admin/farmers/{id}/verification. A farmer then publishes a draft, or creates a listing after approval. A customer adds an address, adds a product to their cart and checks out. See the [API reference](API_SPECIFICATION.md) for complete payloads.
+4. As a farmer, complete [Storefront](http://127.0.0.1:5173/#farmer/storefront) and submit it for review. As an administrator, open [Farmer reviews](http://127.0.0.1:5173/#admin/farmers), expand the application, review the details and record a decision with a reason.
+5. As the approved farmer, use [Products](http://127.0.0.1:5173/#farmer/products) to publish a draft or add an in-stock listing. Choose an illustration from the local library if one matches the product.
+6. As a customer, open the [marketplace](http://127.0.0.1:5173/#shop), choose a listing, add it to the cart and proceed to checkout. Save a test delivery address, review the quantities and total, then choose **Place demo order**. The Java server checks stock and calculates the final amount.
+7. In [farmer orders](http://127.0.0.1:5173/#farmer/orders), advance the order through the allowed fulfilment stages. In [customer orders](http://127.0.0.1:5173/#account/orders), open the corresponding order and choose **Refresh status** to see each farm’s progress. Delivered items count toward the farmer’s [sales analytics](http://127.0.0.1:5173/#farmer/analytics).
 
 Direct setup on the prepared machine with PostgreSQL already running
 
@@ -61,7 +76,7 @@ Set-Location D:\javam\backend
 & ..\.local\jdk21.0.13_1\bin\java.exe -jar target\agriconnect-2.0.0-SNAPSHOT.jar --spring.profiles.active=dev --setup-admin --server.port=0
 ~~~
 
-The [security guide](SECURITY.md) describes sessions, throttling, verification and limitations. The [OpenAPI document](http://127.0.0.1:8080/v3/api-docs) is generated by Springdoc 3.2.1. For manual development startup from backend with JDK 21 and Maven on PATH, set `$env:SPRING_PROFILES_ACTIVE='dev'` and run `mvn.cmd spring-boot:run`. The optional demo catalog contains 36 products, six fictional farms and two fictional buyers. Its accounts cannot sign in, and the previous X-Demo-Actor mechanism is removed.
+The [security guide](SECURITY.md) describes sessions, throttling, verification and limitations. For manual development startup from `backend` with JDK 21 and Maven on PATH, set `$env:SPRING_PROFILES_ACTIVE='dev'` and run `mvn.cmd spring-boot:run`. [Swagger UI](http://127.0.0.1:8080/swagger-ui/index.html) and [OpenAPI JSON](http://127.0.0.1:8080/v3/api-docs) are available in loopback development. Follow the [API reference](API_SPECIFICATION.md) for CSRF handling in Swagger. The browser app manages these headers automatically.
 
 ## Verify
 
@@ -69,12 +84,18 @@ The [security guide](SECURITY.md) describes sessions, throttling, verification a
 Set-Location D:\javam
 Invoke-RestMethod http://127.0.0.1:8080/api/v1/health
 Invoke-RestMethod http://127.0.0.1:8080/api/v1/categories
-npm.cmd run build --prefix frontend
-Set-Location backend
+Set-Location frontend
+npm.cmd run lint
+npm.cmd run typecheck
+npm.cmd test
+npm.cmd run build
+Set-Location ..\backend
 mvn.cmd "-Dtest=*Test,*IT" test
 ```
 
-Expect UP, four categories in public or six in the demo, and a frontend build in frontend/dist. The explicit test command runs all unit and integration tests. A normal Maven package runs unit tests and creates the executable JAR. Integration tests require an available development PostgreSQL database with permission to create schemas. They use generated schemas, real HTTP ports and default dev origins. Each integration class removes its own schema after completion. An interrupted test JVM may leave an isolated it_ schema. RestartIT restarts Spring and its pool against the same PostgreSQL server. The rollback test injects a constraint error into its own test schema. Never use production credentials for tests. If Maven is only cached here, use the following from the project root for integration testing.
+Expect `UP`, four categories in public or six in demo mode, and a frontend build in `frontend/dist`. The frontend build includes TypeScript checking. The [browser checklist](FRONTEND_INTEGRATION.md#browser-checks) covers interactions that need a running application.
+
+The explicit Maven command runs all backend unit and integration tests. A normal Maven package runs unit tests and creates the executable JAR. Integration tests require an available development PostgreSQL database with permission to create schemas. They use generated schemas, real HTTP ports and default dev origins. Each integration class removes its own schema after completion. An interrupted test JVM may leave an isolated `it_` schema. RestartIT restarts Spring and its pool against the same PostgreSQL server. The rollback test injects a constraint error into its own test schema. Never use production credentials for tests. If Maven is only cached here, use the following from the project root for integration testing.
 
 ```powershell
 $env:JAVA_HOME = (Resolve-Path .local\jdk21.0.13_1).Path
@@ -88,4 +109,4 @@ Set-Location backend
 - The development API reads the root .env file. Environment variables take precedence. Flyway runs on startup, and Hibernate validates mappings. Missing database connectivity stops startup.
 - Production uses SPRING_PROFILES_ACTIVE=prod, JDBC_DATABASE_URL, POSTGRES_USER and POSTGRES_PASSWORD supplied by the hosting environment. Use a PostgreSQL JDBC URL with certificate verification and trusted CA configuration. SERVER_PORT defaults to 8080. PROD_ORIGINS is an optional comma-separated list for cross-origin clients. Private APIs require authenticated sessions. Use HTTPS and read SECURITY.md before considering deployment. Demo mode must be off. By default serve the UI and reverse proxy /api through the same public origin.
 - The Vite production build uses /api/v1 on its own origin. For a separate host set VITE_API_BASE_URL before building, as illustrated in frontend/.env.example. Every VITE_ value is public. Keep secrets in backend configuration.
-- [Architecture](ARCHITECTURE.md) · [Database and ER diagram](DATABASE_DESIGN.md) · [API contract](API_SPECIFICATION.md) · [Design system](DESIGN_SYSTEM.md) · [Roadmap](ROADMAP.md)
+- [Architecture](ARCHITECTURE.md) · [Database and ER diagram](DATABASE_DESIGN.md) · [API contract](API_SPECIFICATION.md) · [Design system](DESIGN_SYSTEM.md) · [Frontend integration](FRONTEND_INTEGRATION.md) · [Roadmap](ROADMAP.md)

@@ -1,4 +1,4 @@
-# AgriConnect HTTP API · Phase 3
+# AgriConnect HTTP API
 
 Local base `http://127.0.0.1:8080/api/v1`. JSON bodies use Content-Type application/json. All amounts are INR. All requests use the methods below. GET and DELETE take no body. State-changing methods with no input also take no body.
 
@@ -94,7 +94,7 @@ New listings from unapproved sellers start as drafts. Approved sellers create pu
 | GET | /categories | 200 ordered array of slug and name |
 | GET | /products | 200 paginated active listings |
 | GET | /products/{id} | 200 listing by numeric ID |
-| GET | /farmers/{slug} | 200 storefront with slug, farmName, district, verified and demo |
+| GET | /farmers/{slug} | 200 storefront with slug, farmName, district, verified, demo, description, city, state and specialties |
 | GET | /farmers/{slug}/products | 200 products restricted to the path's farm |
 
 Both product lists accept these optional query parameters. Archived products are excluded. Sort ties use descending product ID.
@@ -155,7 +155,7 @@ Example creation body
 
 Names and descriptions are required, with limits of 120 and 1500 characters. Use an existing category slug, a positive price with up to 12 integer digits and two fraction digits, and a non-future ISO harvest date. Use KG, PIECE or BUNCH. All quantities allow nine integer digits and three decimal places. Pieces and bunches must be whole. Stock and threshold may be zero. For a stock update send just `{"availableQty":18,"lowStockThreshold":3}`.
 
-Images is a required array of 0–8 entries. Each needs unique storageKey within the listing and nonblank altText, both at most 160 characters. Keys allow slash-separated ASCII alphanumerics, underscores and hyphens with an optional png, jpg, jpeg or webp extension. The key `produce/tile-N` references tile 1–16 in the local 4×4 sheet in reading order. No file upload occurs.
+`images` is a required array of 0–8 entries. Each needs a unique `storageKey` within the listing and nonblank `altText`, both at most 160 characters. Keys allow slash-separated ASCII alphanumerics, underscores and hyphens with an optional png, jpg, jpeg or webp extension. The Phase 4 client maps `produce/tile-N` to the local 4×4 WebP sheets in reading order. Tiles 1–16 use `produce.webp` and 17–32 use `pantry.webp`. This convention applies to the UI. The API stores metadata and does not upload files.
 
 ## Customer purchases
 
@@ -163,7 +163,7 @@ These routes require CUSTOMER.
 
 | Method | Path | Body and result |
 | --- | --- | --- |
-| GET | /me/addresses | 200 owned addresses with id, primary and address fields |
+| GET | /me/addresses | 200 array of owned addresses. Each has id, primary and a nested address object containing recipient, line1, city, state and pin. |
 | GET | /me/cart | 200 current cart |
 | POST | /me/cart/{productId} | `{"quantity":0.5}` → 200 cart. Adds to any existing quantity. |
 | PUT | /me/cart/{productId} | `{"quantity":1.25}` → 200 cart. Replaces the quantity, allowing increases and decreases. |
@@ -224,4 +224,4 @@ Example problem response
 {"status":409,"title":"Conflict","detail":"Your cart is empty.","instance":"/api/v1/me/orders"}
 ~~~
 
-Development CORS defaults to http://localhost:5173 and http://127.0.0.1:5173. The frontend uses health, categories and account endpoints. Storefront management and checkout can be tested in Swagger.
+Development CORS defaults to http://localhost:5173 and http://127.0.0.1:5173. The [frontend integration checklist](FRONTEND_INTEGRATION.md) maps the browser workflows to these operations and identifies API-only reads.

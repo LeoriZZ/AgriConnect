@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import { restore, type Account, type Role } from '../../services/auth'
+import { Skeleton } from '../../components/Feedback'
 
 type Auth = {
   user: Account | null
@@ -13,17 +14,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<Account | null>(null)
   const [loading, setLoading] = useState(true)
   const [unavailable, setUnavailable] = useState(false)
+  function update(account: Account | null) {
+    setUnavailable(false)
+    setUser(account)
+  }
   useEffect(() => {
     let active = true
     restore().then(account => { if (active) setUser(account) })
       .catch(() => { if (active) setUnavailable(true) })
       .finally(() => { if (active) setLoading(false) })
-    return () => { active = false }
+    function expire() {
+      update(null)
+      location.hash = 'expired'
+    }
+    window.addEventListener('agri:expired', expire)
+    return () => {
+      active = false
+      window.removeEventListener('agri:expired', expire)
+    }
   }, [])
-  function update(account: Account | null) {
-    setUnavailable(false)
-    setUser(account)
-  }
   return <AuthContext.Provider value={{ user, loading, unavailable, update }}>{children}</AuthContext.Provider>
 }
 
@@ -33,14 +42,15 @@ export function useAuth() {
   return state
 }
 
-export function ProtectedRoute({ roles, children, fallback }: {
+export function ProtectedRoute({ roles, children, fallback, denied }: {
   roles?: Role[]
   children: (user: Account) => ReactNode
   fallback: ReactNode
+  denied: ReactNode
 }) {
   const { user, loading } = useAuth()
-  if (loading) return <p role="status">Checking session…</p>
+  if (loading) return <Skeleton count={3} />
   if (!user) return fallback
-  if (roles && !roles.includes(user.role)) return <p role="alert">Access denied.</p>
+  if (roles && !roles.includes(user.role)) return denied
   return children(user)
 }

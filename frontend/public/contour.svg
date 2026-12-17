@@ -1,0 +1,25 @@
+<svg viewBox="0 0 940 720" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <path id="row" d="M-180 595Q140 576 225 335T510 100Q699 96 731-141"/>
+    <g id="ridge">
+      <use href="#row" transform="translate(0 0)"/>
+      <use href="#row" transform="translate(12 8)"/>
+      <use href="#row" transform="translate(24 16)"/>
+      <use href="#row" transform="translate(36 24)"/>
+      <use href="#row" transform="translate(48 32)"/>
+      <use href="#row" transform="translate(60 40)"/>
+      <use href="#row" transform="translate(72 48)"/>
+      <use href="#row" transform="translate(84 56)"/>
+    </g>
+    <linearGradient id="fade" x2="60%" y2="80%">
+      <stop stop-color="#779662" stop-opacity=".18"/>
+      <stop offset="1" stop-color="#779662" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <g fill="none" stroke="url(#fade)">
+    <use href="#ridge" x="-192" y="-128"/>
+    <use href="#ridge" x="-96" y="-64"/>
+    <use href="#ridge"/>
+    <use href="#ridge" x="96" y="64"/>
+  </g>
+</svg>

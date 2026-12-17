@@ -1,7 +1,56 @@
 export type Category = { slug: string; name: string }
-export type Health = { status: 'UP' }
-
-export type LoadState<T> =
-  | { phase: 'loading' }
-  | { phase: 'error' }
-  | { phase: 'ready'; data: T }
+export type Page<T> = { items: T[]; page: number; size: number; total: number }
+export type Unit = 'KG' | 'BUNCH' | 'PIECE'
+export type ProductImage = { storageKey: string; altText: string }
+export type Product = {
+  id: number
+  name: string
+  description: string
+  category: string
+  farmer: string
+  price: number
+  unit: Unit
+  harvestDate: string
+  availableQty: number
+  available: boolean
+  archived: boolean
+  published: boolean
+  moderated: boolean
+  images: ProductImage[]
+  createdAt: string
+  updatedAt: string
+}
+export type Farm = {
+  slug: string
+  farmName: string
+  district: string
+  verified: boolean
+  demo: boolean
+  description: string | null
+  city: string | null
+  state: string | null
+  specialties: string | null
+}
+type Line = {
+  productId: number
+  name: string
+  unit: Unit
+  quantity: number
+  price: number
+  subtotal: number
+}
+export type CartItem = Line & { purchasable: boolean }
+export type Cart = { items: CartItem[]; total: number }
+export type Delivery = { recipient: string; line1: string; city: string; state: string; pin: string }
+export type Address = { id: number; primary: boolean; address: Delivery }
+export type OrderStatus = 'PENDING' | 'CONFIRMED' | 'PREPARING' | 'SHIPPED' | 'DELIVERED' | 'CANCELLED'
+export type OrderItem = Line & { farmer: string; status: OrderStatus }
+export type Order = {
+  id: string
+  createdAt: string
+  items: OrderItem[]
+  total: number
+  activeTotal: number
+  status: OrderStatus
+  delivery: Delivery | null
+}

@@ -1,0 +1,49 @@
+.account-settings {
+  max-width: 740px;
+  overflow-wrap: anywhere;
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1.5;
+}
+.settings-page {
+  width: min(90%, 680px);
+  margin: clamp(24px, 3vw, 56px) auto clamp(52px, 7vw, 100px);
+}
+.account-settings h1 {
+  font: 660 clamp(28px, 3vw, 42px)/1.15 var(--sans);
+  color: var(--ink);
+  margin-bottom: 24px;
+  letter-spacing: -.04em;
+}
+.account-settings form {
+  display: grid;
+  gap: 20px;
+  background: white;
+  padding: clamp(20px, 3vw, 34px);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+}
+.account-settings nav, .account-settings nav a, .settings-intro { display: flex; align-items: center; gap: 12px; }
+.account-settings nav { justify-content: space-between; margin-bottom: 20px; flex-wrap: wrap; }
+.account-settings nav a { min-height: 44px; color: var(--green); font-weight: 620; gap: 5px; }
+.account-settings nav a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.settings-intro { padding-bottom: 20px; border-bottom: 1px solid var(--line); }
+.settings-intro svg { flex: none; box-sizing: content-box; border-radius: 50%; background: #edf3e9; padding: 12px; color: var(--green); }
+.settings-intro p, .account-settings small { display: block; color: var(--muted); font-size: 13px; font-weight: 450; }
+.account-settings form > small { margin-top: -13px; }
+.account-settings form > label { display: grid; gap: 7px; font-weight: 600; font-size: 14px; }
+.account-settings input {
+  width: 100%;
+  min-width: 0;
+  font-size: 16px;
+  font-weight: 450;
+  background: white;
+  border: 1px solid #99aa9e;
+  border-radius: 10px;
+  padding: 11px 14px;
+}
+.account-settings [role="alert"] { color: #962b1c; font-size: 14px; }
+.account-settings .btn { justify-self: start; }
+@media (max-width: 520px) {
+  .account-settings .btn { width: 100%; }
+}
