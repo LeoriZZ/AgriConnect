@@ -20,8 +20,12 @@ class CatalogService {
     private final CurrentActor actor;
     private final MarketQueries queries;
 
-    CatalogService(Products products, CategoryRepository categories, Farmers farmers,
+    private final in.agriconnect.security.RuntimeMode mode;
+    private final MediaService media;
+    CatalogService(in.agriconnect.security.RuntimeMode mode, MediaService media, Products products, CategoryRepository categories, Farmers farmers,
                    CurrentActor actor, MarketQueries queries) {
+        this.mode = mode;
+        this.media = media;
         this.products = products;
         this.categories = categories;
         this.farmers = farmers;
@@ -29,11 +33,32 @@ class CatalogService {
         this.queries = queries;
     }
 
+    record FarmPreview(Storefront farm,List<ProductView> samples) {}
+
+    Results<FarmPreview> directory(int page) {
+        if (page<0 || page>100000) throw invalid("Invalid page.");
+        var rows = queries.directory(page);
+        var ids = rows.stream().flatMap(r -> r.ids().stream()).toList();
+        var byFarm = products.findAllByIdInOrderById(ids).stream().filter(Product::visible)
+            .collect(java.util.stream.Collectors.toMap(Product::getId,p -> p));
+        var previews = rows.stream().map(row -> new FarmPreview(row.farm(),
+            row.ids().stream().map(byFarm::get).filter(Objects::nonNull).map(Product::view).toList())).toList();
+        return new Results<>(previews,page,16,rows.isEmpty()?0:rows.getFirst().total());
+    }
+
+    Map<String,Boolean> environment() { return Map.of("lab",mode.lab(),"preview",mode.demo()); }
+
+    Results<ProductView> hidden(Search filter) { return search(filter,null,false,true); }
+
     ProductView detail(long id) {
         return products.findDetailedByIdAndArchivedFalse(id).filter(Product::visible).orElseThrow(() -> missing("Product")).view();
     }
 
     Results<ProductView> search(Search filter, String storefront, boolean mine) {
+        return search(filter,storefront,mine,false);
+    }
+
+    private Results<ProductView> search(Search filter, String storefront, boolean mine, boolean hidden) {
         Long owner = mine ? actor.farmer().id : null;
         if (filter.minPrice() != null && filter.maxPrice() != null
                 && filter.minPrice().compareTo(filter.maxPrice()) > 0) throw invalid("Invalid price range.");
@@ -42,7 +67,9 @@ class CatalogService {
         Specification<Product> spec = (root, query, cb) -> {
             var match = new ArrayList<Predicate>();
             match.add(cb.isFalse(root.get("archived")));
-            if (owner != null) {
+            if (hidden) {
+                match.add(cb.isTrue(root.get("moderated")));
+            } else if (owner != null) {
                 match.add(cb.equal(root.get("farmer").get("id"),owner));
             } else {
                 match.add(cb.isTrue(root.get("published")));
@@ -113,6 +140,7 @@ class CatalogService {
         var keys = new HashSet<String>();
         for (var photo : input.images()) {
             if (!keys.add(photo.storageKey())) throw invalid("Duplicate image key.");
+            media.checkOwner(photo.storageKey(), p.farmer.id);
             var image = new ProductImage();
             image.product = p;
             image.position = p.images.size();

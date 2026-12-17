@@ -1,6 +1,8 @@
 # AgriConnect HTTP API
 
-Local base `http://127.0.0.1:8080/api/v1`. JSON bodies use Content-Type application/json. All amounts are INR. All requests use the methods below. GET and DELETE take no body. State-changing methods with no input also take no body.
+Default local base `http://127.0.0.1:8080/api/v1`. JSON bodies use Content-Type application/json. All amounts are INR. All requests use the methods below. GET and DELETE take no body. State-changing methods with no input also take no body.
+
+The writable lab base is `http://127.0.0.1:8182/api/v1`. The OpenAPI description includes 62 operations. The browser uses 60. GET `/health` and GET `/auth/me` are intentionally available to other clients.
 
 ## Access and session lifecycle
 
@@ -48,12 +50,12 @@ All routes in this section require ADMIN. List queries use page (default 0, maxi
 
 | Method | Path | Parameters and result |
 | --- | --- | --- |
-| GET | /admin/users | Optional q (email or name substring), role, status, page, size → 200 paged non-demo accounts |
+| GET | /admin/users | Optional q (email or name substring), role, status, page, size → 200 paged accounts with `demo=false`, including the lab’s sign-in accounts in lab mode |
 | PUT | /admin/users/{id}/status | `{"status":"SUSPENDED","reason":"Pending review"}` or ACTIVE → 200 account. Admin targets are forbidden. |
-| GET | /admin/farmers | status defaults to PENDING, also APPROVED or REJECTED, page, size → 200 paged applications |
+| GET | /admin/farmers | q searches farmer, farm, city or district across pages. status defaults to PENDING, also APPROVED or REJECTED, page, size → 200 paged applications |
 | PUT | /admin/farmers/{id}/verification | `{"decision":"APPROVED","reason":"Storefront reviewed"}` or REJECTED → 200 farm profile. Use farmer userId. |
 | PUT | /admin/products/{id}/moderation | `{"hidden":true,"reason":"Review listing"}` or false → 204 |
-| GET | /admin/metrics | 200 counts for accounts, pendingFarms, listings (unarchived) and orders |
+| GET | /admin/metrics | 200 counts for accounts, pendingFarms, listings (unarchived) and orders, plus deliveredValue (INR, delivered lines), publishedReviews and hiddenListings |
 
 ## Customer address writes
 
@@ -132,7 +134,7 @@ Example `GET /products?q=tomato&category=vegetables&available=true&sort=PRICE_AS
 | PUT | /me/products/{id} | Complete listing omitting initialStock → 200 product. Unit cannot change. |
 | DELETE | /me/products/{id} | 204 archive. Previously ordered lines retain their snapshots. |
 | PUT | /me/products/{id}/stock | Stock object → 200 product. Sets absolute quantities. |
-| GET | /me/inventory | 200 counts for listings, inStock, lowStock and outOfStock |
+| GET | /me/inventory | 200 counts for listings, active, inStock, lowStock and outOfStock |
 | GET | /me/inventory/low | 200 array of productId, name, unit, availableQty and lowStockThreshold. Includes zero stock. |
 | GET | /me/sales | 200 deliveredOrders, deliveredLines and revenue for this farm |
 | GET | /me/received-orders | 200 array of orders limited to the farm's lines, no buyer address |
@@ -155,7 +157,25 @@ Example creation body
 
 Names and descriptions are required, with limits of 120 and 1500 characters. Use an existing category slug, a positive price with up to 12 integer digits and two fraction digits, and a non-future ISO harvest date. Use KG, PIECE or BUNCH. All quantities allow nine integer digits and three decimal places. Pieces and bunches must be whole. Stock and threshold may be zero. For a stock update send just `{"availableQty":18,"lowStockThreshold":3}`.
 
-`images` is a required array of 0–8 entries. Each needs a unique `storageKey` within the listing and nonblank `altText`, both at most 160 characters. Keys allow slash-separated ASCII alphanumerics, underscores and hyphens with an optional png, jpg, jpeg or webp extension. The Phase 4 client maps `produce/tile-N` to the local 4×4 WebP sheets in reading order. Tiles 1–16 use `produce.webp` and 17–32 use `pantry.webp`. This convention applies to the UI. The API stores metadata and does not upload files.
+`images` is a required array of 0–8 entries. Each needs a unique `storageKey` within the listing and nonblank `altText`, both at most 160 characters. Keys allow slash-separated ASCII alphanumerics, underscores and hyphens with an optional png, jpg, jpeg or webp extension. The client maps `produce/tile-N` to the local 4×4 WebP sheets in reading order. Tiles 1–16 use `produce.webp` and 17–32 use `pantry.webp`. This convention applies to the UI. The reserved `uploads/` prefix requires a key previously uploaded by the same farmer. Saving the listing replaces the ordered references. The first image is primary.
+
+## Phase 5 media, discovery and moderation
+
+| Method | Path | Access and result |
+| --- | --- | --- |
+| GET | /environment | Public. Returns lab and preview booleans. |
+| GET | /farmers | Public. Zero-based page, 16 entries per page, each with farm and samples. Only approved, enabled farms with visible listings qualify. |
+| POST | /me/images | Farmer. CSRF-protected multipart/form-data, one file part named `file`. Returns 200 with `storageKey`. Accepts decodable JPEG, PNG and WebP up to 5 MiB and 16 MP, neither side above 8000 pixels. |
+| GET | /media/{id} | UUID portion of a returned upload key. JPEG bytes for a public listing, its owner or an administrator inspecting a hidden listing. Otherwise 404. |
+| GET | /admin/products | Administrator. Paged hidden non-archived products using the product search fields. Restore using the existing moderation PUT. |
+| GET | /products/{id}/reviews | Public listing. Returns items, eligible, mine, reviewCount and averageRating. Zero-based page with 10 public reviews. The session controls eligibility and the optional personal review. |
+| POST | /me/reviews/{id} | Customer. Product ID. JSON with integer `rating` (1–5) and nonblank `message` (up to 1200 characters). Requires a delivered purchase. Returns 204 or 409 for a duplicate. |
+| PUT | /me/reviews/{id} | Customer. Product ID, same fields. Update own non-hidden review, 204. |
+| DELETE | /me/reviews/{id} | Customer. Product ID. Remove own review, 204. |
+| GET | /admin/reviews | Administrator. Zero-based page of ten reviews including hidden entries, with total. |
+| PUT | /admin/reviews/{id}/moderation | Administrator. **Review ID**. Boolean `hidden` and nonblank `reason` up to 500 characters. Returns 204. |
+
+Product responses include `reviewCount` and nullable `averageRating` (one decimal, public reviews only). The listing owner also receives `lowStockThreshold`. Inventory includes `active`. A cart line adds `listing` with name, farmer slug, category, live availability, quantity and the first image for public products. Withdrawn items have null listing metadata.
 
 ## Customer purchases
 

@@ -13,7 +13,7 @@ flowchart LR
         Services --> Repos[Spring Data JPA repositories]
         Services --> SQL[MarketQueries via JdbcClient]
         Repos --> Hibernate[Hibernate]
-        Flyway[Flyway V1 through V3]
+        Flyway[Flyway V1 through V4]
     end
     SQL --> DB[(PostgreSQL)]
     Hibernate --> DB
@@ -33,7 +33,7 @@ The package root is `backend/src/main/java/in/agriconnect`.
 | security | Session repository, per-request account checks, CSRF, role and environment policy |
 | exception | Problem responses with general messages for unexpected errors |
 
-In `market`, `MarketApi` and `AccountApi` define request and response records. Package-private entities and repositories keep persistence details inside the module. `CatalogService` manages product metadata, archive, stock, storefronts and reports. `BasketService` manages selections and delivery address reads. `OrderService` handles checkout and fulfilment. `Rules` owns arithmetic, measurement and state transitions. `ImageStorage` is a future adapter boundary. Only metadata is stored today.
+In `market`, `MarketApi` and `AccountApi` define request and response records. Package-private entities and repositories keep persistence details inside the module. `CatalogService` manages product metadata, archive, stock, storefronts and reports. `BasketService` manages selections and delivery address reads. `OrderService` handles checkout and fulfilment. `Rules` owns arithmetic, measurement and state transitions. `MediaService` validates uploads and writes normalized JPEGs through `ImageStorage`. PostgreSQL stores ownership and gallery references. `ReviewController` checks delivered purchases and manages customer feedback and moderation.
 
 Spring Data provides parameterized queries, entity graphs and specification-based pagination. Aggregate counts, delivered revenue and deterministic locks use JDBC on the same transactional datasource. Product images load in batches of 50. Order histories fetch lines and seller information together. Controllers receive DTOs built inside transaction boundaries. Open-in-view is disabled. Histories and wishlists still need pagination before large-scale use.
 
@@ -112,9 +112,17 @@ The frontend includes cookies on every API request and fetches a CSRF token befo
 
 ### Data presentation
 
-Farm discovery reads product pages, gathers distinct public slugs and resolves the public profiles in batches. Only listed farms appear in the directory. For cart grouping the client looks up public product details, since cart lines omit the farm and photo. The cart endpoint still supplies the price, subtotal and purchasability of each line, including withdrawn items.
+[Farm discovery](frontend/src/features/catalog/useFarms.ts) requests pages of 16 public farms. Each page includes up to three recent listings per farm. A lateral SQL query selects IDs and a batch read loads the products. The client shares the result between cards and filters. Cart lines now carry the public listing's quantity, farmer slug and first photo. Withdrawn lines retain their totals and receive null listing metadata.
 
-The farmer overview reads inventory and delivered sales reports. Charts aggregate the signed-in farm’s order portions by their original order date in India. The API exposes current status and creation time. It does not supply delivery timestamps or a history of status changes. The public verification label comes from the storefront response. The interface omits reviews and ratings until a review service exists.
+The farmer overview reads inventory and delivered sales reports. Charts aggregate the signed-in farm’s order portions by their original order date in India. The API exposes current status and creation time. It does not supply delivery timestamps or a history of status changes. The public verification label comes from the storefront response. The API computes public review counts and averages from non-hidden rows. Reviews use delivered order items to authorize writes. The SPA displays per-product reviews without customer identifiers.
+
+### Photos and reviews
+
+[MediaService](backend/src/main/java/in/agriconnect/market/MediaService.java) uses ImageIO, including the TwelveMonkeys WebP reader. Each decoded upload is rendered into a new bounded RGB image. Storage receives only a generated ID and JPEG bytes. [ImageStorage](backend/src/main/java/in/agriconnect/market/ImageStorage.java) selects disk or Cloudinary. PostgreSQL keeps ownership and the ordered gallery. Image position zero is primary. Reviews use parameterized SQL in [ReviewController](backend/src/main/java/in/agriconnect/market/ReviewController.java). Moderation changes and audit inserts share a transaction.
+
+### Lab lifecycle
+
+[lab.mjs](frontend/lab.mjs) starts two loopback processes through one launcher, using separate database schemas, session cookie names and image directories for ordinary lab work and Playwright. The runner checks the environment and seed marker before exposing the UI. Production configuration cannot select this mode.
 
 ## Operations
 

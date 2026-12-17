@@ -5,6 +5,7 @@ import { api } from '../../services/api'
 import { date, money, unit } from '../../utils/format'
 import type { Order, OrderStatus } from '../../types/api'
 import { Badge, Empty, Head, label, Pager, SearchBox, useAction } from './ui'
+import { inPeriod } from './reports'
 import { canCancel, next, statuses } from './actions'
 
 const actions: Partial<Record<OrderStatus, string>> = {
@@ -70,10 +71,12 @@ export function OrderTable({ orders, reload }: { orders: Order[]; reload: () => 
 }
 
 export function Orders({ orders, reload }: { orders: Order[]; reload: () => void }) {
+  const [from,setFrom] = useState('')
+  const [until,setUntil] = useState('')
   const [filter, setFilter] = useState('')
   const [query, setQuery] = useState('')
   const [page, setPage] = useState(0)
-  const matches = orders.filter(order => (!filter || order.status === filter) &&
+  const matches = orders.filter(order => inPeriod(order.createdAt,from,until) && (!filter || order.status === filter) &&
     (order.id.includes(query.toLowerCase().replace(/^#/, '')) ||
       order.items.some(item => item.name.toLowerCase().includes(query.toLowerCase()))))
   const rows = matches.slice(page * 10, (page + 1) * 10)
@@ -87,7 +90,12 @@ export function Orders({ orders, reload }: { orders: Order[]; reload: () => void
           {statuses.map(s => <option key={s} value={s}>{label(s)}</option>)}
         </select>
       </div>
-      {rows.length ? <OrderTable orders={rows} reload={reload} /> :
+      <div className="ws-toolbar ws-actions">
+        <label className="ws-date">From<input type="date" max={until} value={from} onChange={e=>{setPage(0);setFrom(e.target.value)}}/></label>
+        <label className="ws-date">Through<input type="date" min={from} value={until} onChange={e=>{setPage(0);setUntil(e.target.value)}}/></label>
+        {(from || until) && <button className="ws-link" onClick={()=>{setPage(0);setFrom('');setUntil('')}}>Clear dates</button>}
+      </div>
+      {from && until && from>until ? <p role="alert" className="ws-line">Choose an end date on or after the start date.</p> : rows.length ? <OrderTable orders={rows} reload={reload} /> :
         <Empty icon={ShoppingBag} title={orders.length ? 'No matching orders' : 'No orders yet'}>
           {orders.length ? 'Try a different search or status.' : 'Orders for your products will appear here.'}
         </Empty>}

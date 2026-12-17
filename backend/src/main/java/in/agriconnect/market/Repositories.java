@@ -15,7 +15,12 @@ interface Customers extends Repository<Customer, Long> {
 
 interface Farmers extends Repository<Farmer, Long> {
     @EntityGraph(attributePaths = "user")
-    org.springframework.data.domain.Page<Farmer> findByVerificationStatusAndUserDemoFalseOrderById(
+    @Query("""
+        select f from Farmer f where f.verificationStatus=:status and not f.user.demo
+        and locate(lower(:q),lower(concat(f.farmName,' ',f.user.fullName,' ',coalesce(f.city,''),' ',f.district)))>0
+        order by f.id
+        """)
+    org.springframework.data.domain.Page<Farmer> applications(String q,
             String status, org.springframework.data.domain.Pageable pageable);
     @EntityGraph(attributePaths = "user")
     Optional<Farmer> findBySlugAndVerifiedTrueAndUserEnabledTrue(String slug);
@@ -51,7 +56,7 @@ interface Carts extends JpaRepository<CartItem, Long> {
     Optional<CartItem> findByCustomerIdAndProductId(long customer, long product);
 
     @Query("""
-        select c from CartItem c join fetch c.product p join fetch p.inventory join fetch p.farmer f join fetch f.user
+        select c from CartItem c join fetch c.product p join fetch p.inventory join fetch p.category join fetch p.farmer f join fetch f.user
         where c.customer.id = :customer order by p.id
         """)
     List<CartItem> lines(long customer);

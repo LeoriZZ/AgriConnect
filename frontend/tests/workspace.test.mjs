@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { canCancel, next, publication, statuses } from '../src/features/workspace/actions.ts'
-import { series, bestSellers } from '../src/features/workspace/reports.ts'
+import { series, bestSellers, inPeriod } from '../src/features/workspace/reports.ts'
 
 test('farmer controls follow fulfilment order and stop at final statuses', () => {
   assert.deepEqual(statuses.map(s => next[s]), ['CONFIRMED', 'PREPARING', 'SHIPPED', 'DELIVERED', undefined, undefined])
@@ -51,4 +51,12 @@ test('ranking groups delivered snapshots by product ID and excludes cancelled li
     { id: 1, name: 'Mint', lines: 2, amount: 42.3 },
     { id: 2, name: 'Mint', lines: 1, amount: 40 },
   ])
+})
+
+test('order date filters include both local boundaries and allow open ranges',()=>{
+  const order = '2026-01-31T18:30:00Z'
+  assert.equal(inPeriod(order,'2026-02-01','2026-02-01'),true)
+  assert.equal(inPeriod(order,'','2026-01-31'),false)
+  assert.equal(inPeriod(order,'2026-02-02',''),false)
+  assert.equal(inPeriod(order,'',''),true)
 })

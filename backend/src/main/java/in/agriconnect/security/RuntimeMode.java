@@ -9,11 +9,16 @@ import org.springframework.stereotype.Component;
 public class RuntimeMode {
     private final boolean dev;
     private final boolean demo;
+    private final boolean lab;
 
     public RuntimeMode(Environment env) {
         dev = Arrays.equals(env.getActiveProfiles(), new String[]{"dev"})
                 && "127.0.0.1".equals(env.getProperty("server.address"));
         demo = env.getProperty("app.demo",Boolean.class,false) || env.getProperty("DEMO_MODE",Boolean.class,false);
+        lab = env.getProperty("AGRI_LAB",Boolean.class,false);
+        String schema = env.getProperty("DEV_SCHEMA", "");
+        if (lab != schema.matches("agri_lab|it_lab_[0-9a-f]{32}") || lab && (!dev || demo))
+            throw new IllegalStateException("Writable samples require an isolated loopback lab.");
         boolean demoSchema = "agri_demo".equalsIgnoreCase(env.getProperty("DEV_SCHEMA"));
         if (demoSchema && !demo || !dev && (demo || Arrays.asList(env.getActiveProfiles()).contains("dev")
                 || !env.getProperty("server.servlet.session.cookie.secure",Boolean.class,true))) {
@@ -21,6 +26,7 @@ public class RuntimeMode {
         }
     }
 
+    public boolean lab() { return lab; }
     public boolean demo() { return demo; }
 
     public boolean docs(HttpServletRequest request) {

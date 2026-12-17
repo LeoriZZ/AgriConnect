@@ -1,3 +1,4 @@
+import { base } from '../services/api'
 import { useState } from 'react'
 import type { Product } from '../types/api'
 
@@ -29,6 +30,14 @@ export function ProduceImage({ product, index = 0, className = '' }: Props) {
   const valid = tile >= 0 && tile < tiles.length
   const [failed, setFailed] = useState<number | null>(null)
   const label = image?.altText || product.name
+  const [broken, setBroken] = useState('')
+  if (image?.storageKey.startsWith('uploads/') && broken !== image.storageKey) {
+    return <span className={'produce-photo ' + className}>
+      <img className="real-photo" loading="lazy" crossOrigin="use-credentials" alt={label}
+        src={base + '/media/' + encodeURIComponent(image.storageKey.slice(8))}
+        onError={() => setBroken(image.storageKey)} />
+    </span>
+  }
   return <span className={`produce-photo ${className}`}>
     {valid && failed !== tile ? <img src={tile < 16 ? '/produce.webp' : '/pantry.webp'} loading="lazy" alt={label}
       onError={() => setFailed(tile)} style={{ left: '50%', top: '50%',

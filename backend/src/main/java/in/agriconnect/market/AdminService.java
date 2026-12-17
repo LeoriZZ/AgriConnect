@@ -44,9 +44,10 @@ class AdminService {
         return accounts.user(id);
     }
 
-    Results<FarmView> applications(Verification status, int page, int size) {
+    Results<FarmView> applications(String q, Verification status, int page, int size) {
         pageBounds(page,size);
-        var records = farmers.findByVerificationStatusAndUserDemoFalseOrderById(status.name(),PageRequest.of(page,size));
+        if (q.length()>120) throw invalid("Search text too long.");
+        var records = farmers.applications(q.strip(),status.name(),PageRequest.of(page,size));
         return new Results<>(records.map(ProfileService::view).getContent(),page,size,records.getTotalElements());
     }
 

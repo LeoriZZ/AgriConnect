@@ -66,6 +66,7 @@
   .site-actions {grid-column:3;grid-row:1}
   .identity-toggle {margin-right:5px}
   .identity-toggle>svg+svg,.identity-toggle>span+svg,.site-cart span {display:none}
+  .site-cart span.cart-name {display:block;position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
   .site-cart {min-height:40px;padding:0 10px;gap:5px}
   .identity-panel {right:-44px}
   .site-bar .brand {font-size:24px;gap:5px}

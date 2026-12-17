@@ -11,6 +11,7 @@ import { useAuth } from '../auth/AuthContext'
 import { Verification, farmRegion } from './FarmCard'
 import { Crumbs, ProductGrid } from './Listing'
 import { WishButton } from './ProductCard'
+import { Reviews, Rating } from './Reviews'
 import './detail.css'
 
 function Gallery({ product }: { product: Product }) {
@@ -103,6 +104,7 @@ function Related({ product }: { product: Product }) {
 
 export function ProductDetail({ id }: { id: string }) {
   const { user } = useAuth()
+  const [ratings,setRatings] = useState<Pick<Product,'reviewCount'|'averageRating'> | null>(null)
   const { data: product, loading, error, reload } = useApi<Product>('/products/' + id)
   const farm = useApi<Farm>(product ? '/farmers/' + encodeURIComponent(product.farmer) : null)
   const categories = useApi<Category[]>('/categories')
@@ -117,6 +119,7 @@ export function ProductDetail({ id }: { id: string }) {
       <div className="ag-description">
         {category && <a className="ag-cat-link" href={'#shop?category=' + category.slug}>{category.name}</a>}
         <h1>{product.name}</h1>
+        <Rating product={ratings ?? product} />
         <p className="ag-price"><strong>{money(product.price)}</strong> / {unit(product.unit)}</p>
         <p className="ag-story">{product.description}</p>
         <div className="ag-availability">
@@ -134,7 +137,7 @@ export function ProductDetail({ id }: { id: string }) {
         </>}
       </div>
     </div>
-    {/* Reserve this position for verified customer reviews once a reviews API exists. */}
+    <Reviews product={product} onChange={setRatings} />
     <Related product={product} />
   </>
 }

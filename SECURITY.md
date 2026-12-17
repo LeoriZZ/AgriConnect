@@ -1,6 +1,6 @@
 # AgriConnect security model
 
-Phase 3 is intended for local development and security testing. Real customer data and production hosting require a separate deployment review.
+AgriConnect 2.0 is intended for local development and security testing. Real customer data and production hosting require a separate deployment review.
 
 ## Identity and credentials
 
@@ -19,16 +19,16 @@ Phase 3 is intended for local development and security testing. Real customer da
 
 ## Origins and deployment
 
-The preferred production topology serves the browser and /api on the same HTTPS origin. The Vite client uses the page hostname and port 8080 in development. Use 127.0.0.1 consistently across the app and Swagger to share a session. Only exact configured HTTP(S) origins receive credentialed cross-origin responses. The default development list includes port 5173 on localhost and 127.0.0.1. Production defaults to no allowed cross-origin clients. SameSite=Lax limits cross-site cookies, even with CORS configured. Keep database settings in server-side environment variables.
+The preferred production topology serves the browser and /api on the same HTTPS origin. The Vite client normally uses the page hostname and port 8080 in development. The lab launcher pairs UI port 5175 with API port 8182 and allows only the matching loopback origin. Use 127.0.0.1 consistently across the app and Swagger to share a session. Only exact configured HTTP(S) origins receive credentialed cross-origin responses. The default development list includes port 5173 on localhost and 127.0.0.1. Production defaults to no allowed cross-origin clients. SameSite=Lax limits cross-site cookies, even with CORS configured. Keep database settings in server-side environment variables.
 
 ## Authorization
 
 | Identity | Allowed actions |
 | --- | --- |
-| Visitor | Public catalog, approved storefronts, readiness, CSRF, registration, login and optional session lookup |
-| Customer | Own profile, password, addresses, cart, wishlist, checkout, history and eligible cancellations |
-| Farmer | Own profile, password, storefront, drafts, inventory, order portions and revenue. Public sales require approval. |
-| Administrator | Own profile and password, paged account search, account suspension/reactivation for non-admins, farmer reviews, product moderation and metrics |
+| Visitor | Public catalog, visible product images and reviews, approved storefronts, readiness, CSRF, registration, login and optional session lookup |
+| Customer | Own profile, password, addresses, cart, wishlist, checkout, history, eligible cancellations and reviews of delivered purchases |
+| Farmer | Own profile, password, storefront, drafts, photo uploads, galleries, inventory, order portions and revenue. Public sales require approval. |
+| Administrator | Own profile and password, paged account search, account suspension/reactivation for non-admins, farmer verification, product and review moderation, and metrics |
 
 Spring Security checks the role at the HTTP boundary. CurrentActor obtains the principal from the security context. Service and repository lookups constrain ownership. A client cannot choose a buyer or seller ID for private marketplace operations. Unknown or unowned objects generally return 404. Controllers use DTOs. Public farm responses omit email, phone, exact location, review reason and private identity details.
 
@@ -45,11 +45,21 @@ Set-Location D:\javam
 
 Use a new email address. Enter and confirm a unique password when prompted. Java reads it without echo. The command launches on an ephemeral loopback port, creates the administrator and PROVISION audit event transactionally, then exits. Existing emails cannot be promoted. Start the normal server with `.\start-api.cmd`. There is no default administrator and no HTTP mechanism for assigning roles. Limit access to this workstation, database and CLI to trusted operators.
 
-Verification, suspension, reactivation and listing moderation require a reason. Each successful action and its audit entry commit together. Audit records contain actor ID, action, target type and ID, reason and timestamp. Keep private information out of reasons. The audit table has no public API and is not a tamper-proof external log.
+Verification, suspension, reactivation, listing moderation and review moderation require a reason. Each successful action and its audit entry commit together. Audit records contain actor ID, action, target type and ID, reason and timestamp. Keep private information out of reasons. The audit table has no public API and is not a tamper-proof external log.
 
 ## Demo and tests
 
-The old X-Demo-Actor header has no authentication effect. The optional demo command loads fictional data in agri_demo. Demo users have no password and cannot sign in. Registration and admin provisioning are disabled in demo mode. Production refuses demo flags, mixed development profiles and insecure cookie settings. Swagger and OpenAPI JSON require explicit loopback development. The test suite alone equips fixtures in temporary schemas with randomly generated login credentials.
+The old X-Demo-Actor header has no authentication effect. The optional demo command loads fictional data in agri_demo. Demo users have no password and cannot sign in. Registration and admin provisioning are disabled in demo mode. Production refuses demo flags, mixed development profiles and insecure cookie settings. Swagger and OpenAPI JSON require explicit loopback development. Tests and the opt-in writable lab use randomly generated local credentials.
+
+### Writable local lab
+
+The launcher requires the dev profile, loopback host, local PostgreSQL, explicit AGRI_LAB and a dedicated agri_lab or random it_lab_ schema. Startup refuses a populated unmarked lab. Credentials in the ignored local JSON file are plaintext initial sign-ins for fictional accounts. Protect its directory using the workstation account's file permissions. Never share this file or add it to Git. Server authentication always uses the normal password encoder, session checks, CSRF and role rules. The lab cookie is separate from the public application.
+
+### Uploads and feedback
+
+- Only farmers can upload. Java checks the actual decoder format and dimensions before rendering a fresh JPEG. The upload limit is 5 MiB, 16 million pixels and 8000 pixels per side. Stored images have a maximum long edge of 1600 pixels. Uploaded names never become paths. Listing writes check ownership of every upload key. The media endpoint accepts a UUID and serves JPEG only for its owner, an eligible public listing or a moderated listing under administrator review.
+- Removing a photo detaches it when saving a listing. Files may remain in storage, including unused uploads. Add quotas, retention and background cleanup before public release. The optional Cloudinary adapter uses server-side Basic authentication over HTTPS and unlisted public delivery URLs. A known CDN URL can bypass local visibility changes. Use private delivery and revocation before hosting restricted photos.
+- Only the purchasing customer may write a review after delivery. A unique constraint prevents duplicates. Role checks, customer-scoped updates and the delivered-line query prevent seller self-review and cross-account edits. Reviews expose no private account fields. Administrators can hide and restore reviews with an audited reason.
 
 ## Limitations before release
 

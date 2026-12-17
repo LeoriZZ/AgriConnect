@@ -38,7 +38,7 @@ public final class MarketApi {
 
     public record ProductView(long id, String name, String description, String category, String farmer,
             BigDecimal price, Unit unit, LocalDate harvestDate, BigDecimal availableQty,
-            boolean available, boolean archived, boolean published, boolean moderated, List<Image> images, Instant createdAt, Instant updatedAt) {}
+            boolean available, boolean archived, boolean published, boolean moderated, List<Image> images, long reviewCount, BigDecimal averageRating, BigDecimal lowStockThreshold, Instant createdAt, Instant updatedAt) {}
 
     public record Search(@Size(max = 120) String q, @Size(max = 64) String category,
             @Size(max = 64) String farmer,
@@ -49,8 +49,10 @@ public final class MarketApi {
 
     public record Results<T>(List<T> items, int page, int size, long total) {}
     public record Quantity(@NotNull @Positive @Digits(integer = 9, fraction = 3) BigDecimal quantity) {}
+    public record CartListing(String name, String farmer, String category, BigDecimal availableQty,
+                              boolean available, List<Image> images) {}
     public record CartLine(long productId, String name, Unit unit, BigDecimal quantity,
-                           BigDecimal price, BigDecimal subtotal, boolean purchasable) {}
+                           BigDecimal price, BigDecimal subtotal, boolean purchasable, CartListing listing) {}
     public record Cart(List<CartLine> items, BigDecimal total) {}
     public record Shipping(String recipient, String line1, String city, String state, String pin) {}
     public record AddressView(long id, Shipping address, boolean primary) {}
@@ -64,6 +66,6 @@ public final class MarketApi {
             String description, String city, String state, String specialties) {}
     public record StockLine(long productId, String name, Unit unit, BigDecimal availableQty,
                             BigDecimal lowStockThreshold) {}
-    public record StockSummary(long listings, long inStock, long lowStock, long outOfStock) {}
+    public record StockSummary(long listings, long inStock, long lowStock, long outOfStock, long active) {}
     public record Sales(long deliveredOrders, long deliveredLines, BigDecimal revenue) {}
 }

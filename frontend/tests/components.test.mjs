@@ -38,3 +38,19 @@ test('pagination keeps links in bounds and marks the current page', async () => 
   assert.doesNotMatch(last, /Next page/)
   assert.equal(render(Pages, { result: { page: 0, size: 12, total: 10 }, link }), '')
 })
+
+test('empty ratings stay absent and genuine ratings use the database count', async () => {
+  const { Rating } = await server.ssrLoadModule('/src/features/catalog/Reviews.tsx')
+  assert.equal(render(Rating,{product:{averageRating:null,reviewCount:0}}),'')
+  assert.match(render(Rating,{product:{averageRating:4.5,reviewCount:2}}),/4.5 \/ 5 · 2 reviews/)
+  assert.match(render(Rating,{product:{averageRating:3,reviewCount:1}}),/3.0 \/ 5 · 1 review</)
+})
+
+test('uploaded gallery photo uses the API, authenticated loading and escaped alt text', async () => {
+  const { ProduceImage } = await server.ssrLoadModule('/src/components/ProduceImage.tsx')
+  const product = {name:'Basket',images:[{storageKey:'uploads/abc',altText:'Green & red'}]}
+  const html = render(ProduceImage,{product})
+  assert.match(html,/\/api\/v1\/media\/abc/)
+  assert.match(html,/Green &amp; red/)
+  assert.match(html,/use-credentials/)
+})

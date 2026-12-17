@@ -2,6 +2,7 @@
 setlocal
 set "SPRING_PROFILES_ACTIVE=dev"
 set "DEMO_MODE=false"
+set "AGRI_LAB=false"
 set "DEV_SCHEMA=public"
 if /i "%~1"=="demo" (
   set "DEMO_MODE=true"
@@ -27,6 +28,12 @@ cd backend
 call "%MVN%" -B -ntp package
 if errorlevel 1 exit /b 1
 if defined JAVA_HOME set "PATH=%JAVA_HOME%\bin;%PATH%"
+if /i "%~1"=="lab" (
+  cd ..\frontend
+  node lab.mjs
+  if errorlevel 1 exit /b 1
+  exit /b 0
+)
 if /i "%~1"=="admin" (
   java -jar target\agriconnect-2.0.0-SNAPSHOT.jar --setup-admin --server.port=0
 ) else (

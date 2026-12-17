@@ -25,9 +25,9 @@ public class AdminController {
     }
 
     @GetMapping("/farmers")
-    public Results<FarmView> farmers(@RequestParam(defaultValue="PENDING") Verification status,
+    public Results<FarmView> farmers(@RequestParam(defaultValue="") String q, @RequestParam(defaultValue="PENDING") Verification status,
             @RequestParam(defaultValue="0") int page, @RequestParam(defaultValue="20") int size) {
-        return admin.applications(status,page,size);
+        return admin.applications(q,status,page,size);
     }
 
     @PutMapping("/farmers/{id}/verification")

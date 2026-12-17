@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import {
   ArrowUpRight, Boxes, ChartNoAxesCombined, ChevronDown, ClipboardCheck,
-  LayoutDashboard, Package, ShieldCheck, ShoppingBag, Sprout, Store, UserRound, Users,
+  LayoutDashboard, MessageSquare, Package, ShieldCheck, ShoppingBag, Sprout, Store, UserRound, Users,
   type LucideIcon,
 } from 'lucide-react'
 import { useAuth } from '../auth/AuthContext'
@@ -18,6 +18,7 @@ const sellerMenu: Link[] = [
 const adminMenu: Link[] = [
   ['', 'Overview', LayoutDashboard], ['users', 'Users', Users],
   ['farmers', 'Farmer reviews', ClipboardCheck], ['products', 'Moderation', ShieldCheck],
+  ['reviews', 'Product reviews', MessageSquare],
 ]
 
 export function Workspace({ route }: { route: string }) {

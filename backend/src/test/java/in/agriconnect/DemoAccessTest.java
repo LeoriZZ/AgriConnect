@@ -39,4 +39,18 @@ class DemoAccessTest {
         env.setProperty("server.address","0.0.0.0");
         assertThrows(IllegalStateException.class, () -> new RuntimeMode(env));
     }
+
+    @Test void writableDemoCannotUsePublicProductionOrPreview() {
+        var env = new MockEnvironment().withProperty("AGRI_LAB","true")
+                .withProperty("server.address","127.0.0.1").withProperty("DEV_SCHEMA","agri_lab");
+        env.setActiveProfiles("prod");
+        assertThrows(IllegalStateException.class, () -> new RuntimeMode(env));
+        env.setActiveProfiles("dev");
+        assertTrue(new RuntimeMode(env).lab());
+        env.setProperty("DEMO_MODE","true");
+        assertThrows(IllegalStateException.class, () -> new RuntimeMode(env));
+        env.setProperty("DEMO_MODE","false");
+        env.setProperty("DEV_SCHEMA","public");
+        assertThrows(IllegalStateException.class, () -> new RuntimeMode(env));
+    }
 }

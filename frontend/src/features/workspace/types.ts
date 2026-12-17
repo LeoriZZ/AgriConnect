@@ -16,7 +16,7 @@ export type Farm = {
   reason: string | null
 }
 
-export type Metrics = { accounts: number; pendingFarms: number; listings: number; orders: number }
-export type Inventory = { listings: number; inStock: number; lowStock: number; outOfStock: number }
+export type Metrics = { accounts: number; pendingFarms: number; listings: number; orders: number; deliveredValue:number; publishedReviews:number; hiddenListings:number }
+export type Inventory = { listings: number; inStock: number; lowStock: number; outOfStock: number; active:number }
 export type Alert = { productId: number; name: string; unit: string; availableQty: number; lowStockThreshold: number }
 export type Sales = { deliveredOrders: number; deliveredLines: number; revenue: number }

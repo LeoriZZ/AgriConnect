@@ -14,6 +14,19 @@ public class CatalogController {
 
     CatalogController(CatalogService service) { this.service = service; }
 
+    @GetMapping("/farmers")
+    public Results<CatalogService.FarmPreview> directory(@RequestParam(defaultValue="0") int page) {
+        return service.directory(page);
+    }
+
+    @GetMapping("/environment")
+    public java.util.Map<String,Boolean> environment() { return service.environment(); }
+
+    @GetMapping("/admin/products")
+    public Results<ProductView> hidden(@ParameterObject @Valid @ModelAttribute Search filter) {
+        return service.hidden(filter);
+    }
+
     @GetMapping("/products")
     public Results<ProductView> products(@ParameterObject @Valid @ModelAttribute Search filter) {
         return service.search(filter, null, false);

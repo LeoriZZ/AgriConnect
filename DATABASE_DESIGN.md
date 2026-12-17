@@ -2,7 +2,7 @@
 
 ## Applied schema
 
-[Flyway V1](backend/src/main/resources/db/migration/V1__create_categories.sql) creates categories and four baseline records. [V2](backend/src/main/resources/db/migration/V2__marketplace.sql) adds timestamps and twelve other tables. [V3](backend/src/main/resources/db/migration/V3__accounts_and_moderation.sql) extends these tables and adds admin_audit, bringing the total to 14 application tables. Flyway also maintains its schema history. In a fresh demo schema [seed.sql](backend/src/main/resources/demo/seed.sql) adds two categories, eight fictional users, their profiles, two addresses, 36 listings, stock and selected references to original image tiles.
+[Flyway V1](backend/src/main/resources/db/migration/V1__create_categories.sql) creates categories and four baseline records. [V2](backend/src/main/resources/db/migration/V2__marketplace.sql) adds timestamps and twelve other tables. [V3](backend/src/main/resources/db/migration/V3__accounts_and_moderation.sql) extends these tables and adds admin_audit, bringing the total to 14 application tables at Phase 3. [V4](backend/src/main/resources/db/migration/V4__reviews_and_media.sql) brings the total to 17, including an environment marker. Flyway also maintains its schema history. In a fresh demo schema [seed.sql](backend/src/main/resources/demo/seed.sql) adds two categories, eight fictional users, their profiles, two addresses, 36 listings, stock and selected references to original image tiles.
 
 ~~~mermaid
 erDiagram
@@ -23,11 +23,14 @@ erDiagram
     addresses ||--o{ orders : supplies
     orders ||--|| order_addresses : captures
     orders ||--|{ order_items : includes
+    customer_profiles ||--o{ product_reviews : writes
+    products ||--o{ product_reviews : receives
+    farmer_profiles ||--o{ uploaded_images : owns
     products ||--o{ order_items : references
     farmer_profiles ||--o{ order_items : supplies
 ~~~
 
-The audit table has a creation timestamp only. The following timestamp conventions apply to the other tables. All tables use bigint generated identity primary keys unless a shared key is listed below. Each has created_at and updated_at timestamps with time zone, database defaults and an update trigger. Profile phone, legacy credentials and review metadata can be absent. The service creates one inventory row per listing and one delivery snapshot plus at least one item per successful purchase.
+The audit table has a creation timestamp only. The following timestamp conventions apply to the original V1–V3 tables. All tables use bigint generated identity primary keys unless a shared key is listed below. Each has created_at and updated_at timestamps with time zone, database defaults and an update trigger. Profile phone, legacy credentials and review metadata can be absent. The service creates one inventory row per listing and one delivery snapshot plus at least one item per successful purchase.
 
 | Table | Relationships and constraints | Indexes and access patterns |
 | --- | --- | --- |
@@ -46,6 +49,16 @@ The audit table has a creation timestamp only. The following timestamp conventio
 | order_items | order_id and farmer_id FKs plus composite (product_id, farmer_id) FK. Purchased name, unit, quantity, price, subtotal and checked status | Unique (order_id, product_id), (farmer_id, status, order_id), product_id |
 
 Search uses literal case-insensitive substring matching. The ordinary name index does not accelerate every substring query. Revisit query plans on realistic volumes before adding specialized indexes. Foreign keys preserve purchase history. Listing deletion archives the product. Changes to saved addresses or live prices do not rewrite existing snapshots.
+
+## Phase 5 additions
+
+| Table | Constraints and lifecycle |
+| --- | --- |
+| product_reviews | Identity PK, customer and product FKs, unique pair, integer rating 1–5, nonblank message up to 1200 characters, hidden flag and updated_at. Public aggregates omit hidden rows. An indexed order item lookup establishes delivered eligibility in Java. |
+| uploaded_images | Unique storage_key, owner FK to farmer_profiles, creation timestamp. Gallery positions reference local tile metadata or authorized uploads. Binary content lives outside PostgreSQL. |
+| lab_marker | One true value as PK. The runner inserts it only after all writable demo fixtures have been provisioned. |
+
+The audit target constraint now accepts REVIEW. Partial indexes support ratings and delivered-purchase checks. Deleting a review removes its content. Administrator decision records retain their target ID and reason.
 
 ## Phase 3 identity and audit invariants
 
@@ -68,17 +81,8 @@ Search uses literal case-insensitive substring matching. The ordinary name index
 
 The normal launcher uses public. The optional demo launcher uses agri_demo, which persists between restarts. The seed transaction holds a users-table lock and runs only with an empty users table in an approved demo or test schema. Persisted edits and archives survive restart. Integration tests use a generated PostgreSQL schema and remove it after the class finishes. Applied migrations remain immutable. Hibernate validates the schema.
 
+Explicit writable demo mode uses agri_lab. A first-run transaction converts only freshly generated fictional fixtures into ordinary password-hashed accounts and provisions a separate administrator. The runner checks the schema, existing users and initialization marker. It never refreshes these accounts on restart. A separate it_lab_ schema is created and removed per browser run.
+
 ## Planned extensions
 
-Future migrations may add favourite farmers, verified reviews, coupons and notifications.
-
-~~~mermaid
-erDiagram
-    customer_profiles ||--o{ favourite_farmers : follows
-    farmer_profiles ||--o{ favourite_farmers : attracts
-    order_items ||--o| reviews : qualifies
-    coupons o|--o{ orders : discounts
-    users ||--o{ notifications : receives
-~~~
-
-Use a composite customer/farmer key for favourites. Limit reviews to one per delivered item with a 1–5 rating and buyer ownership. Use unique coupon codes, bounded redemption windows and atomic redemption limits, with allocated discounts captured on order lines. Index unread notifications by user and time. See the [roadmap](ROADMAP.md).
+Favourite farmers, notifications and delivery event history would require new migrations. Keep V1–V4 immutable.

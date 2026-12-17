@@ -2,8 +2,6 @@ import { useEffect, useSyncExternalStore } from 'react'
 import { api } from '../../services/api'
 import type { Farm, Page, Product } from '../../types/api'
 
-// There is no public farm index yet. Discover only the farms that have public
-// listings, and resolve their display names and approvals through the public API.
 type Directory = {
   farms: Farm[]
   previews: Map<string, Product[]>
@@ -26,27 +24,16 @@ async function reload() {
   publish(empty)
   try {
     const previews = new Map<string, Product[]>()
+    const farms: Farm[] = []
     for (let page = 0; ; page++) {
-      const result = await api<Page<Product>>(`/products?size=50&page=${page}`)
-      for (const product of result.items) {
-        const samples = previews.get(product.farmer) ?? []
-        if (samples.length < 3 && !samples.some(p => p.id === product.id)) samples.push(product)
-        previews.set(product.farmer, samples)
+      const result = await api<Page<{farm: Farm; samples: Product[]}>>('/farmers?page=' + page)
+      for (const {farm,samples} of result.items) {
+        farms.push(farm)
+        previews.set(farm.slug, samples)
       }
       if (!result.items.length || (page + 1) * result.size >= result.total) break
     }
-    const slugs = [...previews.keys()]
-    const farms: Farm[] = []
-    // Limit concurrency and keep other farms accessible if a listing disappears.
-    for (let i = 0; i < slugs.length; i += 6) {
-      const batch = slugs.slice(i, i + 6).map(slug => api<Farm>('/farmers/' + encodeURIComponent(slug)))
-      for (const result of await Promise.allSettled(batch)) {
-        if (result.status === 'fulfilled') farms.push(result.value)
-      }
-    }
-    farms.sort((a, b) => a.farmName.localeCompare(b.farmName))
-    const error = farms.length === slugs.length ? '' : 'Some farms could not be loaded.'
-    publish({ farms, previews, loading: false, error })
+    publish({ farms, previews, loading: false, error: '' })
   } catch {
     publish({ ...empty, loading: false, error: 'Could not load farms. Please try again.' })
   } finally {

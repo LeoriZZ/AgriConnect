@@ -58,6 +58,7 @@ public final class AccountApi {
     public record StateChange(@NotNull Status status, @NotBlank @Size(max=500) String reason) {}
     public record Moderation(@NotNull Boolean hidden, @NotBlank @Size(max=500) String reason) {}
     public record Publication(@NotNull Boolean published) {}
-    public record Metrics(long accounts, long pendingFarms, long listings, long orders) {}
+    public record Metrics(long accounts, long pendingFarms, long listings, long orders,
+                          java.math.BigDecimal deliveredValue, long publishedReviews, long hiddenListings) {}
     public record Token(String token) {}
 }

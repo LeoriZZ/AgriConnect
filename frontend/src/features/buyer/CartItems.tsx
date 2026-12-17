@@ -1,40 +1,19 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { Leaf, Minus, Plus, Trash2 } from 'lucide-react'
 import { Dialog } from '../../components/Dialog'
 import { ProduceImage } from '../../components/ProduceImage'
 import { useShop } from '../../hooks/useShop'
-import { api } from '../../services/api'
-import type { CartItem, Product } from '../../types/api'
+import type { CartItem } from '../../types/api'
 import { money, unit } from '../../utils/format'
 import { FarmHeading } from './BuyerUI'
 import { groupByFarm } from './presentation'
 
-// The private cart holds prices and totals but no image or farm name.
-// A public listing lookup can fail for an item that has since been withdrawn.
-function useListings(items: CartItem[]) {
-  const ids = items.map(line => line.productId).join(',')
-  const [listings, setListings] = useState<Map<number, Product>>(new Map())
-  useEffect(() => {
-    const request = new AbortController()
-    const products = ids ? ids.split(',') : []
-    Promise.allSettled(products.map(id => api<Product>('/products/' + id, 'GET', undefined, request.signal)))
-      .then(results => {
-        if (request.signal.aborted) return
-        const found = new Map<number, Product>()
-        for (const result of results) if (result.status === 'fulfilled') found.set(result.value.id, result.value)
-        setListings(found)
-      })
-    return () => request.abort()
-  }, [ids])
-  return listings
-}
-
-function Quantity({ item, product }: { item: CartItem; product: Product | undefined }) {
+function Quantity({ item, product }: { item: CartItem; product: CartItem['listing'] }) {
   const [editing, setEditing] = useState(false)
   const { setQuantity, busy } = useShop()
   const step = item.unit === 'KG' ? 0.5 : 1
   const next = (delta: number) => Number((item.quantity + delta).toFixed(3))
-  const atLimit = product && next(step) > product.availableQty
+  const atLimit = !product || next(step) > product.availableQty
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -45,9 +24,9 @@ function Quantity({ item, product }: { item: CartItem; product: Product | undefi
 
   return <>
     <div className="by-counter">
-      <button type="button" disabled={busy || item.quantity <= step} aria-label={'Decrease ' + item.name}
+      <button type="button" disabled={busy || !product?.available || item.quantity <= step} aria-label={'Decrease ' + item.name}
         onClick={() => setQuantity(item.productId, next(-step))}><Minus size={15} /></button>
-      <button type="button" disabled={busy} aria-label={'Edit quantity of ' + item.name}
+      <button type="button" disabled={busy || !product?.available} aria-label={'Edit quantity of ' + item.name}
         title="Enter an exact quantity" onClick={() => setEditing(true)}>
         {item.quantity} {unit(item.unit)}
       </button>
@@ -71,10 +50,9 @@ function Quantity({ item, product }: { item: CartItem; product: Product | undefi
 export function CartItems({ items, review = false, onNavigate }: {
   items: CartItem[]; review?: boolean; onNavigate?: () => void
 }) {
-  const products = useListings(items)
   const { busy, remove } = useShop()
   const groups = groupByFarm(items.map(item => {
-    const product = products.get(item.productId)
+    const product = item.listing
     return { item, product, farmer: product?.farmer ?? '' }
   }))
 

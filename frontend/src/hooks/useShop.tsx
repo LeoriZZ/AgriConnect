@@ -13,6 +13,7 @@ function useShopState() {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [drawer, setDrawer] = useState(false)
+  const writing = useRef(false)
   const version = useRef(0)
 
   const readCart = useCallback((signal?: AbortSignal) => {
@@ -40,10 +41,14 @@ function useShopState() {
   useEffect(() => {
     const controller = new AbortController()
     void readCart(controller.signal)
+    // Reconcile changes made in another tab when this one regains focus.
+    const sync = () => { if (!writing.current) void readCart(controller.signal) }
+    window.addEventListener('focus', sync)
     const close = () => setDrawer(false)
     window.addEventListener('hashchange', close)
     return () => {
       controller.abort()
+      window.removeEventListener('focus', sync)
       window.removeEventListener('hashchange', close)
     }
   }, [readCart])
@@ -53,7 +58,8 @@ function useShopState() {
     return customer
   }
   async function change(commit: () => Promise<void>) {
-    if (!requireBuyer() || busy) return
+    if (!requireBuyer() || writing.current) return
+    writing.current = true
     ++version.current
     setBusy(true)
     setLoading(false)
@@ -63,7 +69,7 @@ function useShopState() {
     } catch (e) {
       toast(e instanceof Error ? e.message : 'Please try again.', 'error')
       await refresh()
-    } finally { setBusy(false) }
+    } finally { writing.current = false; setBusy(false) }
   }
   const add = (product: Product, quantity = 1) => change(async () => {
     setCart(await api<Cart>('/me/cart/' + product.id, 'POST', { quantity }))

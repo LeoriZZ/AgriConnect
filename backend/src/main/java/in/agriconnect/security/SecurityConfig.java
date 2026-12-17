@@ -42,6 +42,7 @@ public class SecurityConfig {
 
     @Bean
     SecurityFilterChain apiSecurity(HttpSecurity http, WebProperties properties, RuntimeMode mode,
+            @org.springframework.beans.factory.annotation.Value("${server.servlet.session.cookie.name}") String cookieName,
             HttpSessionSecurityContextRepository sessions, AccountStore accounts) throws Exception {
         var cors = new CorsConfiguration();
         cors.setAllowedOrigins(properties.origins());
@@ -60,20 +61,20 @@ public class SecurityConfig {
             .cors(config -> config.configurationSource(source))
             // Default session-backed CSRF validation applies to login, registration, logout and all writes.
             .logout(logout -> logout.logoutUrl("/api/v1/auth/logout")
-                    .invalidateHttpSession(true).deleteCookies("AGRISESSION")
+                    .invalidateHttpSession(true).deleteCookies(cookieName)
                     .logoutSuccessHandler((req,res,auth) -> res.setStatus(204)))
             .addFilterBefore(new SessionCheck(accounts), AuthorizationFilter.class)
             .authorizeHttpRequests(routes -> routes
                 .requestMatchers(HttpMethod.GET, "/api/v1/health", "/api/v1/categories", "/api/v1/auth/csrf", "/api/v1/auth/session",
-                        "/api/v1/products", "/api/v1/products/*", "/api/v1/farmers/*", "/api/v1/farmers/*/products").permitAll()
+                        "/api/v1/farmers","/api/v1/environment","/api/v1/media/*","/api/v1/products/*/reviews", "/api/v1/products", "/api/v1/products/*", "/api/v1/farmers/*", "/api/v1/farmers/*/products").permitAll()
                 .requestMatchers(HttpMethod.POST,"/api/v1/auth/login","/api/v1/auth/register").permitAll()
                 .requestMatchers(HttpMethod.GET,"/swagger-ui.html","/swagger-ui/**","/v3/api-docs","/v3/api-docs/**")
                     .access((auth,ctx) -> new AuthorizationDecision(mode.docs(ctx.getRequest())))
                 .requestMatchers("/api/v1/auth/me","/api/v1/auth/password","/api/v1/me/profile").authenticated()
                 .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
-                .requestMatchers("/api/v1/me/farm","/api/v1/me/products/**","/api/v1/me/sales",
+                .requestMatchers("/api/v1/me/images","/api/v1/me/farm","/api/v1/me/products/**","/api/v1/me/sales",
                         "/api/v1/me/inventory/**","/api/v1/me/received-orders/**").hasRole("FARMER")
-                .requestMatchers("/api/v1/me/cart/**","/api/v1/me/orders/**","/api/v1/me/wishlist/**",
+                .requestMatchers("/api/v1/me/reviews/**","/api/v1/me/cart/**","/api/v1/me/orders/**","/api/v1/me/wishlist/**",
                         "/api/v1/me/addresses/**").hasRole("CUSTOMER")
                 .anyRequest().denyAll())
             .build();

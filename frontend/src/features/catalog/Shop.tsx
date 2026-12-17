@@ -104,7 +104,7 @@ export function Shop({ search }: { search: URLSearchParams }) {
     <div className="ag-title">
       <h1>Marketplace</h1>
       <search aria-label="Filter produce"><form className="ag-search" onSubmit={submit}>
-        <input type="search" name="q" key={query} aria-label="Search by product name" defaultValue={search.get('q') ?? ''}
+        <input type="search" name="q" key={search.get('q') || ''} aria-label="Search by product name" defaultValue={search.get('q') ?? ''}
           maxLength={120} placeholder="Search by product name" />
         <button aria-label="Search" className="icon-button"><Search size={19} aria-hidden /></button>
       </form></search>

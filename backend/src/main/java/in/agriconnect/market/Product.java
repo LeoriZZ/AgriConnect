@@ -28,6 +28,10 @@ class Product extends RecordTime {
     boolean archived;
     boolean published;
     boolean moderated;
+    @org.hibernate.annotations.Formula("(select count(*) from product_reviews r where r.product_id=id and not r.hidden)")
+    long reviewCount;
+    @org.hibernate.annotations.Formula("(select round(avg(r.rating),1) from product_reviews r where r.product_id=id and not r.hidden)")
+    BigDecimal averageRating;
 
     boolean visible() {
         return !archived && published && !moderated && farmer.verified && farmer.user.active();
@@ -58,10 +62,16 @@ class Product extends RecordTime {
         touch();
     }
 
+    private boolean isOwner() {
+        var user = in.agriconnect.security.Identity.current();
+        return user != null && farmer.id.equals(user.id());
+    }
+
     ProductView view() {
         var photos = images.stream().map(i -> new Image(i.storageKey, i.altText)).toList();
         return new ProductView(id, name, description, category.getSlug(), farmer.slug, price,
-                unit, harvestDate, inventory.availableQty, available(), archived, published, moderated, photos,
+                unit, harvestDate, inventory.availableQty, available(), archived, published, moderated, photos, reviewCount, averageRating,
+                isOwner() ? inventory.lowStockThreshold : null,
                 createdAt, updatedAt);
     }
 }

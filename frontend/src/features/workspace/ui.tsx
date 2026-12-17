@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ArrowUpRight, ChevronLeft, ChevronRight, CircleAlert, Search, type LucideIcon } from 'lucide-react'
 import { toast } from '../../components/Feedback'
 import { ProduceImage } from '../../components/ProduceImage'
@@ -71,8 +71,14 @@ export function ProductCell({ product }: { product: Product }) {
 export function SearchBox({ placeholder, set, length = 120 }: {
   placeholder: string; set: (text: string) => void; length?: number
 }) {
+  const timer = useRef<number | undefined>(undefined)
+  useEffect(() => () => clearTimeout(timer.current), [])
   return <label className="ws-search"><Search size={16} /><input type="search" aria-label={placeholder}
-    maxLength={length} placeholder={placeholder} onChange={e => set(e.target.value.trim())} /></label>
+    maxLength={length} placeholder={placeholder} onChange={e => {
+        const text = e.target.value.trim()
+        clearTimeout(timer.current)
+        timer.current = window.setTimeout(() => set(text), 250)
+      }} /></label>
 }
 
 export function Pager({ total, page, size, set }: {

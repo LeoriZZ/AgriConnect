@@ -126,7 +126,7 @@ export function OrderDetails({ id, confirmation = false }: { id: string; confirm
         <FarmHeading slug={slug}><Status value={items[0]!.status} /></FarmHeading>
         <Timeline value={items[0]!.status} />
         {items.map(item => <div key={item.productId} className="by-bar by-receipt">
-          <span>{item.name}<small>{item.quantity} {unit(item.unit)} × {money(item.price)}</small></span>
+          <span>{item.name}{item.status === 'DELIVERED' && <small><a className="by-link" href={'#product/' + item.productId}>Review product</a></small>}<small>{item.quantity} {unit(item.unit)} × {money(item.price)}</small></span>
           <strong>{money(item.subtotal)}</strong>
         </div>)}
       </section>)}

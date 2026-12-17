@@ -25,7 +25,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .finally(() => { if (active) setLoading(false) })
     function expire() {
       update(null)
-      location.hash = 'expired'
+      const next = location.hash.slice(1)
+      location.hash = next.startsWith('expired') ? next : 'expired?next=' + encodeURIComponent(next)
     }
     window.addEventListener('agri:expired', expire)
     return () => {

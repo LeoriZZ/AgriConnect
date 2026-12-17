@@ -1,9 +1,10 @@
 import { useState, type FormEvent } from 'react'
-import { ArrowUpRight, ClipboardCheck, Package, RotateCcw, ShieldCheck, ShoppingBag, Users } from 'lucide-react'
+import { ArrowUpRight, ClipboardCheck, Package, MessageSquare, ShieldCheck, ShoppingBag, Users } from 'lucide-react'
 import { useApi } from '../../hooks/useApi'
 import { api } from '../../services/api'
 import { Dialog } from '../../components/Dialog'
 import { Failure, Skeleton } from '../../components/Feedback'
+import type { Comment } from '../catalog/Reviews'
 import type { Account } from '../../services/auth'
 import type { Page, Product } from '../../types/api'
 import { date, money, unit } from '../../utils/format'
@@ -40,6 +41,7 @@ function Decision({ action, close, reload }: { action: Action; close: () => void
 const links = [
   ['users', 'User accounts', 'Search by name or email and manage access.', Users],
   ['farmers', 'Farm applications', 'Review profiles and share feedback.', ClipboardCheck],
+  ['reviews', 'Product reviews', 'Moderate verified customer feedback.', MessageSquare],
   ['products', 'Product moderation', 'Inspect and manage public listings.', ShieldCheck],
 ] as const
 
@@ -57,6 +59,11 @@ function Overview() {
       <Metric icon={Package} value={data.listings} label="Products" sub="Includes drafts" />
       <Metric icon={ShoppingBag} value={data.orders} label="Orders" sub="All statuses" />
     </div>
+    <section className="ws-card ws-activity" aria-label="Marketplace activity">
+      <div><small>Delivered merchandise</small><strong>{money(data.deliveredValue)}</strong></div>
+      <a href="#admin/reviews"><small>Published reviews</small><strong>{data.publishedReviews}<ArrowUpRight size={16}/></strong></a>
+      <a href="#admin/products?hidden=true"><small>Hidden listings</small><strong>{data.hiddenListings}<ArrowUpRight size={16}/></strong></a>
+    </section>
     <div className="ws-split">
       <section className="ws-card">
         <CardTitle title="Verification queue" link="#admin/farmers" />
@@ -139,9 +146,8 @@ function Reviews() {
   const [status, setStatus] = useState('PENDING')
   const [page, setPage] = useState(0)
   const [query, setQuery] = useState('')
-  const { data, error, reload, loading } = useApi<Page<Farm>>('/admin/farmers?status=' + status + '&size=' + size + '&page=' + page)
-  const items = data?.items.filter(farm =>
-    [farm.farmerName, farm.farmName, farm.city, farm.district].join(' ').toLowerCase().includes(query.toLowerCase()))
+  const { data, error, reload, loading } = useApi<Page<Farm>>('/admin/farmers?status=' + status + '&size=' + size + '&page=' + page + '&q=' + encodeURIComponent(query))
+  const items = data?.items
   function review(farm: Farm, approve: boolean) {
     setAction({
       title: approve ? 'Approve farm' : 'Reject farm',
@@ -155,7 +161,7 @@ function Reviews() {
     <Head title="Farmer reviews" sub="Check public details before approving a storefront." />
     <section className="ws-card">
       <div className="ws-toolbar">
-        <SearchBox placeholder="Find on this page" set={setQuery} />
+        <SearchBox placeholder="Search farms or locations" set={text=>{setPage(0);setQuery(text)}} />
         <select aria-label="Review status" onChange={e => { setStatus(e.target.value); setPage(0) }}>
           {['PENDING','APPROVED','REJECTED'].map(s => <option key={s} value={s}>{label(s)}</option>)}
         </select>
@@ -187,37 +193,38 @@ function Moderation() {
   const [action, setAction] = useState<Action>()
   const [page, setPage] = useState(0)
   const [query, setQuery] = useState('')
-  const { data, error, reload, loading } = useApi<Page<Product>>('/products?page=' + page + '&size=' + size + '&q=' + encodeURIComponent(query))
+  const [hiddenOnly,setHidden] = useState(location.hash.includes('?hidden=true'))
+  const { data, error, reload, loading } = useApi<Page<Product>>((hiddenOnly?'/admin':'')+'/products?page=' + page + '&size=' + size + '&q=' + encodeURIComponent(query))
   function moderate(id: string, name?: string) {
-    const hidden = !!name
+    const hidden = !hiddenOnly
     setAction({
       title: hidden ? 'Hide listing' : 'Restore listing',
       path: '/admin/products/' + id + '/moderation', change: { hidden }, danger: hidden,
-      detail: hidden ? name + ' will disappear from the public catalogue. Keep ID #' + id + ' for restoration.' :
+      detail: hidden ? name + ' will disappear from the public catalogue.' :
         'Remove the moderation block from listing #' + id + '. Its publication and farm approval settings still apply.',
     })
   }
   return <>
-    <Head title="Product moderation" sub="Review public listings. Keep the product ID before hiding an item." />
+    <Head title="Product moderation" sub="Review public listings and restore moderated products." />
     <section className="ws-card">
       <div className="ws-toolbar">
-        <SearchBox placeholder="Search public products" set={q => { setQuery(q); setPage(0) }} />
-        <form className="ws-restore" onSubmit={e => { e.preventDefault(); moderate(String(new FormData(e.currentTarget).get('id'))) }}>
-          <input name="id" required pattern="[1-9][0-9]{0,18}" inputMode="numeric" aria-label="Hidden product ID" placeholder="Hidden ID" />
-          <button className="ws-btn"><RotateCcw size={15} />Restore</button>
-        </form>
+        <SearchBox placeholder="Search products" set={q => { setQuery(q); setPage(0) }} />
+        <select aria-label="Listing visibility" value={hiddenOnly?'hidden':'public'}
+          onChange={e=>{setHidden(e.target.value==='hidden');setPage(0)}}>
+          <option value="public">Public listings</option><option value="hidden">Hidden listings</option>
+        </select>
       </div>
       {error ? <Failure error={error} retry={reload} /> : !data || loading ? <Skeleton /> : <>
-        {data.items.length ? <table aria-label="Public listings">
+        {data.items.length ? <table aria-label="Product moderation">
           <thead><tr><th>Product</th><th>Category</th><th>Price</th><th>Listing</th><th>Action</th></tr></thead>
           <tbody>{data.items.map(p => <tr key={p.id}>
             <td><ProductCell product={p} /></td>
             <td data-key="Category">{label(p.category)}</td>
             <td data-key="Price">{money(p.price)} / {unit(p.unit)}</td>
-            <td><a className="ws-link" href={'#product/' + p.id}>Inspect<ArrowUpRight size={14} /></a></td>
-            <td><button className="ws-btn" onClick={() => moderate(String(p.id), p.name)}>Hide</button></td>
+            <td>{hiddenOnly?'Hidden':<a className="ws-link" href={'#product/' + p.id}>Inspect<ArrowUpRight size={14} /></a>}</td>
+            <td><button className="ws-btn" onClick={() => moderate(String(p.id), p.name)}>{hiddenOnly?'Restore':'Hide'}</button></td>
           </tr>)}</tbody>
-        </table> : <Empty title="No public listings found" icon={Package}>Only published, visible products appear here.</Empty>}
+        </table> : <Empty title="No listings found" icon={Package}>Try another visibility or search term.</Empty>}
         <Pager {...data} set={setPage} />
       </>}
     </section>
@@ -225,7 +232,34 @@ function Moderation() {
   </>
 }
 
+function ProductReviews() {
+  const [page,setPage] = useState(0)
+  const [action,setAction] = useState<Action>()
+  const {data,error,reload} = useApi<Page<Comment>>('/admin/reviews?page='+page)
+  return <>
+    <Head title="Product reviews" sub="Manage feedback from customers with delivered orders."/>
+    <section className="ws-card">
+      {error ? <Failure error={error} retry={reload}/> : !data ? <Skeleton/> : <>
+        {data.items.length ? data.items.map(review=><article key={review.id} className="ws-review ws-stack">
+          <div className="ws-row"><strong>{review.product} · {review.rating} / 5</strong>
+            <Badge value={review.hidden?'HIDDEN':'PUBLISHED'}/></div>
+          <p>{review.message}</p>
+          <div className="ws-row"><small>{date(review.updatedAt)} · Verified purchase</small>
+            <button className="ws-btn" onClick={()=>setAction({
+              title:review.hidden?'Restore review':'Hide review',path:'/admin/reviews/'+review.id+'/moderation',
+              change:{hidden:!review.hidden},danger:!review.hidden,
+              detail:review.hidden?'Include this review in the public rating again?':'Remove this review from the public rating?',
+            })}>{review.hidden?'Restore':'Hide'}</button></div>
+        </article>) : <Empty icon={MessageSquare} title="No reviews yet">Customer feedback will appear here after delivery.</Empty>}
+        <Pager {...data} set={setPage}/>
+      </>}
+    </section>
+    {action && <Decision action={action} close={()=>setAction(undefined)} reload={reload}/>}
+  </>
+}
+
 export function Admin({ page }: { page: string }) {
+  if (page === 'reviews') return <ProductReviews />
   if (page === 'users') return <UserManagement />
   if (page === 'farmers') return <Reviews />
   if (page === 'products') return <Moderation />

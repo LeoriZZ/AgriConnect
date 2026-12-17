@@ -34,7 +34,9 @@ class BasketService {
             var p = item.product;
             return new CartLine(p.id, p.name, p.unit, item.quantity, p.price,
                     Rules.subtotal(p.price, item.quantity),
-                    p.available() && p.inventory.availableQty.compareTo(item.quantity) >= 0);
+                    p.available() && p.inventory.availableQty.compareTo(item.quantity) >= 0,
+                    p.visible() ? new CartListing(p.name,p.farmer.slug,p.category.getSlug(),p.inventory.availableQty,
+                            p.available(),p.images.stream().limit(1).map(i -> new Image(i.storageKey,i.altText)).toList()) : null);
         }).toList();
         var total = lines.stream().map(CartLine::subtotal).reduce(BigDecimal.ZERO, BigDecimal::add);
         return new Cart(lines, Rules.checkAmount(total));

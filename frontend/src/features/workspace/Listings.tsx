@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
-import { Archive, Package, Pencil, Plus } from 'lucide-react'
+import { Uploads } from './Uploads'
+import { Archive, Package, Pencil, Plus, RefreshCw } from 'lucide-react'
 import { api } from '../../services/api'
 import { useApi } from '../../hooks/useApi'
 import { Dialog } from '../../components/Dialog'
@@ -25,24 +26,23 @@ function StockFields({ measure, quantity, threshold }: {
 
 function Images({ images, change }: { images: ProductImage[]; change: (images: ProductImage[]) => void }) {
   const options = tiles.map((altText, i) => ({ storageKey: 'produce/tile-' + (i + 1), altText }))
-  const extra = images.filter(image => !options.some(opt => opt.storageKey === image.storageKey))
+  const extra = images.filter(image => !image.storageKey.startsWith('uploads/') && !options.some(opt => opt.storageKey === image.storageKey))
   function toggle(item: ProductImage, selected: boolean) {
     change(selected ? images.filter(image => image.storageKey !== item.storageKey) : [...images, item])
   }
   return <fieldset>
     <legend>Product photos · {images.length} / 8</legend>
-    <small>Choose matching photos in display order or leave blank.</small>
+    <small>Choose from the produce library or upload your own photos.</small>
     <div className="ws-tiles">
       {[...options, ...extra].map(item => {
         const index = images.findIndex(image => image.storageKey === item.storageKey)
         return <button key={item.storageKey} type="button" title={item.altText} aria-label={item.altText}
           aria-pressed={index >= 0} disabled={images.length >= 8 && index < 0} onClick={() => toggle(item, index >= 0)}>
           <ProduceImage product={{ name: item.altText, category: '', images: [item] }} />
-          {index >= 0 && <b>{index + 1}</b>}
+          {index >= 0 && <b aria-hidden>{index + 1}</b>}
         </button>
       })}
     </div>
-    {!!images.length && <small aria-live="polite">{images.map(image => image.altText).join(' · ')}</small>}
   </fieldset>
 }
 
@@ -51,9 +51,11 @@ function Editor({ farm, product, done }: EditorProps) {
   const { busy, feedback, run } = useAction()
   const categories = useApi<Category[]>('/categories')
   const [measure, setMeasure] = useState<Unit>(product?.unit || 'KG')
+  const [uploading, setUploading] = useState(false)
   const [images, setImages] = useState<ProductImage[]>(product?.images || [])
   function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
+    if (uploading) return
     const form = new FormData(e.currentTarget)
     const data = {
       name: form.get('name'), description: form.get('description'), category: form.get('category'),
@@ -87,9 +89,12 @@ function Editor({ farm, product, done }: EditorProps) {
     </div>
     <label>Harvest date<input name="harvestDate" type="date" required max={today} defaultValue={product?.harvestDate} /></label>
     <label>Description<textarea name="description" rows={2} maxLength={1500} required defaultValue={product?.description} /></label>
-    <Images images={images} change={setImages} />
+    <Uploads images={images} change={setImages} setUploading={setUploading} disabled={busy || uploading} />
+    <details className="photo-library"><summary>Browse produce library</summary>
+      <fieldset disabled={uploading || busy}><Images images={images} change={setImages} /></fieldset>
+    </details>
     {feedback}
-    <button className="ws-btn ws-primary" disabled={busy}>
+    <button className="ws-btn ws-primary" disabled={busy || uploading}>
       {product ? 'Save changes' : farm.verification === 'APPROVED' ? 'Publish product' : 'Save draft'}
     </button>
   </form>
@@ -127,7 +132,7 @@ function ProductDialog({ edit, farm, alerts, close, done }: {
         <ProductCell product={p} />
         {intent === 'stock' ? <>
           <div className="ws-fields">
-            <StockFields measure={p.unit} quantity={p.availableQty} threshold={alert?.lowStockThreshold} />
+            <StockFields measure={p.unit} quantity={p.availableQty} threshold={p.lowStockThreshold ?? alert?.lowStockThreshold} />
           </div>
           <p>Enter the total quantity after restocking and the level that should trigger an alert.
             Both values replace the current settings.</p>
@@ -161,6 +166,8 @@ export function Listings({ inventory, farm }: { inventory: boolean; farm: Farm }
     <Head title={inventory ? 'Inventory' : 'Products'} sub={inventory ?
       'Review stock levels and set an alert quantity for each product.' :
       approved ? 'Manage your catalogue and public listings.' : 'Your listings stay private until your farm is approved.'}>
+      {inventory && <button className="ws-btn" disabled={loading || alerts.loading} onClick={()=>{reload();alerts.reload()}}>
+        <RefreshCw size={16}/>Refresh stock</button>}
       {!inventory && <button className="ws-btn ws-primary" onClick={() => setEdit({ intent: 'new', product: null })}>
         <Plus size={17} />Add product</button>}
     </Head>

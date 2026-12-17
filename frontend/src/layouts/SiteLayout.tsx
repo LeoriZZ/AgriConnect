@@ -49,9 +49,10 @@ function Header({route,query}: {route:string;query:string}) {
           <a className="icon-button site-wish" href="#account/wishlist" aria-label={`Wishlist, ${wishlist.length} saved`}>
             <Heart size={21} />{wishlist.length > 0 && <b>{wishlist.length}</b>}
           </a>
-          <button className="site-cart" onClick={openCart} aria-label={`Shopping cart, ${count} items`}>
-            <ShoppingBasket size={21} /><span>Cart</span>
-            <motion.b key={count} initial={{scale:.78}} animate={{scale:1}}>{count}</motion.b>
+          <button className="site-cart" onClick={openCart}>
+            <ShoppingBasket size={21} /><span className="cart-name">Cart</span>{' '}
+            <motion.b key={count} initial={{scale:.78}} animate={{scale:1}}>{count}</motion.b>{' '}
+            <i className="sr-only">{count===1?'item':'items'}</i>
           </button>
         </> : <a className="site-cart" href={'#' + dashboard(user.role)} aria-label="Dashboard"><LayoutDashboard size={18} /><span>Dashboard</span></a>}
       </div>

@@ -5,6 +5,7 @@ import type { Product } from '../../types/api'
 import { date, money, unit } from '../../utils/format'
 import { useAuth } from '../auth/AuthContext'
 import { useFarms } from './useFarms'
+import { Rating } from './Reviews'
 import './cards.css'
 
 export function WishButton({ product }: { product: Product }) {
@@ -42,6 +43,7 @@ export function ProductCard({ product }: { product: Product }) {
       {farm && <a className="ag-card-seller" href={'#farm/' + farm.slug}>
         <Store aria-hidden size={14} /><span>{farm.farmName}</span>
       </a>}
+      <Rating product={product} />
       <div className="ag-card-fresh">
         {product.available && <span className="ag-stock">In stock</span>}
         {product.harvestDate && <time dateTime={product.harvestDate}>Harvested {date(product.harvestDate)}</time>}

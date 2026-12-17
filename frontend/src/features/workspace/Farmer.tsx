@@ -1,7 +1,7 @@
 import { ArrowUpRight, Boxes, IndianRupee, Package, ShoppingBag } from 'lucide-react'
 import { useApi } from '../../hooks/useApi'
 import { Failure, Skeleton } from '../../components/Feedback'
-import type { Order, Page, Product } from '../../types/api'
+import type { Order } from '../../types/api'
 import { money } from '../../utils/format'
 import type { Farm, Inventory, Sales } from './types'
 import { CardTitle, Empty, Head, Metric } from './ui'
@@ -32,13 +32,12 @@ function Availability({ stock }: { stock: Inventory }) {
 }
 
 function Overview({ farm, sales, orders, reload }: { farm: Farm; sales: Sales; orders: Order[]; reload: () => void }) {
-  const inventory = useApi<Inventory>('/me/inventory')
   const approved = farm.verification === 'APPROVED'
-  const active = useApi<Page<Product>>(approved ? '/products?size=1&farmer=' + encodeURIComponent(farm.slug) : null)
+  const inventory = useApi<Inventory>('/me/inventory')
   const stock = inventory.data
-  if (inventory.error || active.error) return <Failure error={inventory.error || active.error}
-    retry={() => { inventory.reload(); active.reload() }} />
-  if (!stock || active.loading) return <Skeleton />
+  if (inventory.error) return <Failure error={inventory.error}
+    retry={inventory.reload} />
+  if (!stock) return <Skeleton />
   return <>
     <Head title="Farm overview" sub={farm.farmName + ' · All-time performance'}>
       <a className="ws-btn ws-primary" href={approved ? '#farm/' + farm.slug : '#farmer/storefront'}>
@@ -49,7 +48,7 @@ function Overview({ farm, sales, orders, reload }: { farm: Farm; sales: Sales; o
     <div className="ws-metrics">
       <Metric icon={IndianRupee} label="Revenue" value={money(sales.revenue)} sub={sales.deliveredOrders + (sales.deliveredOrders === 1 ? ' order delivered' : ' orders delivered')} accent />
       <Metric icon={ShoppingBag} label="Orders received" value={orders.length} sub={orders.filter(o => o.status === 'PENDING').length + ' pending'} />
-      <Metric icon={Package} label="Products" value={stock.listings} sub={(active.data?.total ?? 0) + (active.data?.total === 1 ? ' active listing' : ' active listings')} />
+      <Metric icon={Package} label="Products" value={stock.listings} sub={stock.active + (stock.active === 1 ? ' active listing' : ' active listings')} />
       <Metric icon={Boxes} label="Low stock" value={stock.lowStock} sub={stock.outOfStock + ' out of stock'} />
     </div>
     <div className="ws-split"><SalesChart orders={orders} /><Availability stock={stock} /></div>

@@ -3,6 +3,9 @@ export type Page<T> = { items: T[]; page: number; size: number; total: number }
 export type Unit = 'KG' | 'BUNCH' | 'PIECE'
 export type ProductImage = { storageKey: string; altText: string }
 export type Product = {
+  averageRating: number | null
+  reviewCount: number
+  lowStockThreshold: number | null
   id: number
   name: string
   description: string
@@ -39,7 +42,7 @@ type Line = {
   price: number
   subtotal: number
 }
-export type CartItem = Line & { purchasable: boolean }
+export type CartItem = Line & { purchasable: boolean; listing: Pick<Product,'name'|'availableQty'|'available'|'category'|'images'|'farmer'> | null }
 export type Cart = { items: CartItem[]; total: number }
 export type Delivery = { recipient: string; line1: string; city: string; state: string; pin: string }
 export type Address = { id: number; primary: boolean; address: Delivery }

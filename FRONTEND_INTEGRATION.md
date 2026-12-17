@@ -1,6 +1,6 @@
-# Phase 4 frontend integration checklist
+# Phase 5 frontend integration checklist
 
-Use the [Windows launcher](README.md#windows-quick-start-on-the-prepared-workstation) and open [AgriConnect](http://127.0.0.1:5173/). A checked item below means the page and service call are present in the source. The [Phase 4 report](PHASE4_QA.md) records which workflows were exercised in the browser and which suites passed.
+Run [the writable lab](README.md#writable-local-marketplace) and open [AgriConnect](http://127.0.0.1:5175/). The [Phase 5 report](PHASE5_QA.md) distinguishes source coverage from exercised workflows.
 
 ## Page coverage
 
@@ -11,11 +11,13 @@ Use the [Windows launcher](README.md#windows-quick-start-on-the-prepared-worksta
 - [x] **Customer** · `#account`, `#account/wishlist`, `#account/addresses`, `#account/orders` and `#account/orders/{uuid}` cover the overview, saved products, delivery addresses, history, per-farm timelines and eligible cancellations.
 - [x] **Purchase** · The cart drawer, `#cart`, `#checkout` and `#confirmation/{uuid}` support quantity changes, removal, address selection, grouped review and a server-backed demonstration order. No payment is taken.
 - [x] **Farmer** · `#farmer` with `/products`, `/inventory`, `/orders`, `/analytics` and `/storefront` covers listings, stock, fulfilment, sales and verification feedback.
-- [x] **Administrator** · `#admin` with `/users`, `/farmers` and `/products` covers metrics, account suspension and restoration, farm review and listing moderation. Decisions require reasons.
+- [x] **Administrator** · `#admin` with `/users`, `/farmers`, `/products` and `/reviews` covers metrics, account suspension and restoration, farm review and listing moderation. Decisions require reasons.
+- [x] **Media** · The listing editor accepts photos, shows upload progress and previews, lets sellers edit alt text and choose the primary photo, and saves gallery changes.
+- [x] **Feedback** · The product page shows eligible actions and verified reviews. Public cards show actual aggregates. Administrators hide and restore feedback with a reason.
 
 ## Connected operations
 
-Paths are relative to `/api/v1`. The React app calls 49 of the 51 method and path pairs in the [API reference](API_SPECIFICATION.md). The count below measures source coverage. It does not represent the number of browser tests.
+Paths are relative to `/api/v1`. The React app calls 60 of the 62 method and path pairs in the [API reference](API_SPECIFICATION.md). The count below measures source coverage. It does not represent the number of browser tests.
 
 | Area and source | Operations | Count |
 | --- | --- | ---: |
@@ -27,6 +29,10 @@ Paths are relative to `/api/v1`. The React app calls 49 of the 51 method and pat
 | [Storefront](frontend/src/features/workspace/Storefront.tsx) and [listings](frontend/src/features/workspace/Listings.tsx) | GET and PUT `/me/farm`. GET and POST `/me/products`. PUT and DELETE `/me/products/{id}`. PUT `/me/products/{id}/publication` and `/me/products/{id}/stock` | 8 |
 | [Farmer overview](frontend/src/features/workspace/Farmer.tsx), [inventory](frontend/src/features/workspace/Listings.tsx) and [fulfilment](frontend/src/features/workspace/Orders.tsx) | GET `/me/inventory`, `/me/inventory/low`, `/me/sales` and `/me/received-orders`. PUT `/me/received-orders/{id}/status` | 5 |
 | [Administration](frontend/src/features/workspace/Admin.tsx) | GET `/admin/metrics`, `/admin/users` and `/admin/farmers`. PUT `/admin/users/{id}/status`, `/admin/farmers/{id}/verification` and `/admin/products/{id}/moderation` | 6 |
+| [Environment banner](frontend/src/App.tsx) and [directory](frontend/src/features/catalog/useFarms.ts) | GET `/environment` and `/farmers` | 2 |
+| [Gallery](frontend/src/features/workspace/Uploads.tsx) and [photos](frontend/src/components/ProduceImage.tsx) | POST `/me/images`, GET `/media/{id}` | 2 |
+| [Reviews](frontend/src/features/catalog/Reviews.tsx) | GET `/products/{id}/reviews`, POST, PUT and DELETE `/me/reviews/{id}` | 4 |
+| [Moderation queues](frontend/src/features/workspace/Admin.tsx) | GET `/admin/products`, GET `/admin/reviews`, PUT `/admin/reviews/{id}/moderation` | 3 |
 
 Two API-only reads remain available to other clients. `GET /health` is a readiness probe. `GET /auth/me` returns a signed-in account, while the app uses `/auth/session` to restore the current visitor and `/me/profile` to edit their details.
 
@@ -34,16 +40,18 @@ Two API-only reads remain available to other clients. `GET /health` is a readine
 
 | Area | Current behavior | Remaining work |
 | --- | --- | --- |
-| Catalog | Categories come from the active database. Normal mode starts with four. The separate demo catalog adds herbs and spices and organic produce. The seasonal section uses actual harvest dates from a sample of available listings. | Provide broader seasonal discovery if the catalog grows. A category name does not certify a farming practice. |
-| Farmers | The directory gathers unique farm slugs from paginated public products and resolves public profiles. It omits farms without public listings. Verification follows the API response. | Add a paginated public farmer index to reduce reads. |
-| Media and reviews | The editor stores up to eight image references and alt text. Local WebP illustrations can repeat across products. Generic farm imagery does not identify registered sellers. | Add validated storage for seller uploads and a verified-purchase review API before showing ratings or testimonials. |
-| Cart and checkout | Prices, line subtotals, totals, availability and order IDs come from Java. The app resolves display metadata from public products, so withdrawn items may lack photos or a farm name. Unchanged retries reuse the idempotency key while the review page remains open. | Include public display fields in cart responses. After an interrupted request or page reload check order history before placing a new order. Cart contents reserve no stock. |
+| Catalog | Categories come from the active database. Normal mode starts with four. The read-only and writable demo catalogs add herbs and spices and organic produce. The seasonal section uses actual harvest dates from a sample of available listings. | Provide broader seasonal discovery if the catalog grows. A category name does not certify a farming practice. |
+| Farmers | The directory returns visible farms with up to three product samples each, 16 farms per page. | The client gathers all pages for filtering. Consider server-side filtering for a large directory. |
+| Media and reviews | Authenticated upload, ordered galleries and moderated verified reviews are connected. | Legacy listings may use local illustrations. Add storage cleanup and private CDN access before public release. |
+| Cart and checkout | Prices, line subtotals, totals, availability and order IDs come from Java. Cart responses include public metadata and use a neutral fallback for withdrawn products. Unchanged retries reuse the idempotency key while the review page remains open. | After an interrupted request or page reload check order history before placing a new order. Cart contents reserve no stock. |
 | Tracking and reports | Timelines show the current status by farm. Farmers receive only their own items and no buyer address. Sales charts group delivered orders by original order date in India. | A timestamped fulfilment history, live tracking, delivery logistics and payments require separate integrations. |
-| Inventory | Only items returned by the low-stock feed include the current alert threshold. Quantity and threshold are both replaced on a stock update. | Include the threshold for every private inventory item. In the meantime, re-enter the desired threshold when the field is blank. |
-| Administration | Application status filters run on the server. Farm text search applies to the current review page. Product moderation searches public listings. Keep the ID before hiding a listing so it can be restored. | Add server-wide farm search and a private hidden-listings view. There is no public audit-log feed. |
+| Inventory | Seller responses include the private threshold for every listing. Refresh stock to reconcile new orders. | No push notifications. |
+| Administration | Server-side account and farm search and dedicated hidden product and review queues support moderation recovery. | Audit records stay private. A time-series history is outside this phase. |
 | Account lifecycle | Spring manages the session in an HttpOnly cookie. Changing the password signs the account out. | Email verification, recovery and stronger administrator authentication need server support. See [security limitations](SECURITY.md#limitations-before-release). |
 
 ## Isolated browser test environment
+
+Use [the automated command](README.md#automated-browser-tests) for Playwright and axe. The alternative manual procedure below starts with a blank schema.
 
 Use a dedicated development database or a disposable schema. Keep `agri_demo` read-only and separate from authenticated tests. On the prepared workstation, first follow the [quick start](README.md#windows-quick-start-on-the-prepared-workstation) to build the JAR and start PostgreSQL. Stop the normal API with Ctrl+C, leaving PostgreSQL running. Use a fresh PowerShell window for this example. The standard launcher overrides `DEV_SCHEMA`, so invoke the built JAR directly.
 

@@ -4,6 +4,11 @@ const month = new Intl.DateTimeFormat('en-IN', { month: 'short', year: '2-digit'
 const day = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' })
 const key = new Intl.DateTimeFormat('sv-SE', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: 'Asia/Kolkata' })
 
+export function inPeriod(createdAt: string, from: string, until: string) {
+  const date = key.format(new Date(createdAt))
+  return (!from || date >= from) && (!until || date <= until)
+}
+
 // The API supplies order dates only. Group by placement date in India, even on devices outside India.
 export function series(orders: Order[], daily: boolean, today = new Date()) {
   const now = new Date(key.format(today) + 'T00:00:00Z')

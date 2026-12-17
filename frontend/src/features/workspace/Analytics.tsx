@@ -12,6 +12,7 @@ import { bestSellers, series } from './reports'
 export function SalesChart({ orders, revenue = false }: { orders: Order[]; revenue?: boolean }) {
   const [daily, setDaily] = useState(!revenue)
   const rows = series(orders, daily)
+  const delivered = rows.reduce((sum,r)=>sum+r.Delivered,0)
   const active = rows.some(r => revenue ? r.Delivered : r.Delivered + r.Open + r.Cancelled)
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   const title = revenue ? 'Delivered revenue' : 'Order activity'
@@ -23,6 +24,10 @@ export function SalesChart({ orders, revenue = false }: { orders: Order[]; reven
         <option value="months">Last 6 months</option>
       </select>
     </CardTitle>
+    {revenue && active && <div className="ws-sales-breakdown">
+      <strong>{money(rows.reduce((sum,r)=>sum+r.Revenue,0))}</strong>
+      <span>from {delivered} delivered {delivered===1?'order':'orders'} in this period</span>
+    </div>}
     {!active ? <Empty icon={ChartNoAxesCombined} title={revenue ? 'No delivered sales in this period' : 'No orders in this period'}>
       {orders.length ? 'Try another date range.' : 'This chart will fill in as customers order your products.'}
     </Empty> : <>

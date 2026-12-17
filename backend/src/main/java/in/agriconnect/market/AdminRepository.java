@@ -48,7 +48,10 @@ class AdminRepository {
                 select (select count(*) from users where not demo) as accounts,
                     (select count(*) from farmer_profiles where verification_status='PENDING') as pending_farms,
                     (select count(*) from products where not archived) as listings,
-                    (select count(*) from orders) as orders
+                    (select count(*) from orders) as orders,
+                    (select coalesce(sum(subtotal),0) from order_items where status='DELIVERED') as delivered_value,
+                    (select count(*) from product_reviews where not hidden) as published_reviews,
+                    (select count(*) from products where moderated and not archived) as hidden_listings
                 """).query(Metrics.class).single();
     }
 }

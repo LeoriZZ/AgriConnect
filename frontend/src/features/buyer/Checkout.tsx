@@ -48,6 +48,7 @@ export function Checkout({ review }: { review: boolean }) {
   const [submitting, setSubmitting] = useState(false)
   const [problem, setProblem] = useState('')
   const intent = useRef<Intent | null>(null)
+  const placing = useRef(false)
   const live = useRef(false)
 
   useEffect(() => {
@@ -59,7 +60,8 @@ export function Checkout({ review }: { review: boolean }) {
   const ready = cart?.items.every(line => line.purchasable)
   const canPlace = ready && selected && !book.loading && !book.error && !busy && !submitting && !loading
   async function submit() {
-    if (!canPlace || !selected || !cart) return
+    if (!canPlace || !selected || !cart || placing.current) return
+    placing.current = true
     setSubmitting(true)
     setProblem('')
     try {
@@ -70,6 +72,7 @@ export function Checkout({ review }: { review: boolean }) {
     } catch (reason) {
       setProblem(failureMessage(reason))
       await refresh()
+      placing.current = false
       setSubmitting(false)
     }
   }
