@@ -77,12 +77,8 @@ function Highlights() {
   const {data,loading,error,reload} = useApi<Page<Product>>('/products?size=24&available=true')
   const {farms,loading:pending,error:issue,reload:retry} = useFarms()
   const products = data?.items ?? []
-  // Harvest dates are a listing attribute. Only include this month's actual harvests.
-  const [month] = useState(() => new Intl.DateTimeFormat('sv-SE', {
-    year:'numeric', month:'2-digit', timeZone:'Asia/Kolkata',
-  }).format(new Date()))
-  const seasonal = products.slice(4).filter(p => p.harvestDate?.startsWith(month))
-    .sort((a,b) => b.harvestDate.localeCompare(a.harvestDate)).slice(0,4)
+  const [month] = useState(()=>new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Kolkata',month:'numeric'}).format(new Date()))
+  const seasonal = useApi<Product[]>('/harvest?month='+month).data?.filter(p=>p.available).slice(0,4) ?? []
   return <>
     <section className="wrap harvest-row">
       <SectionTitle title="Featured produce" url="#shop?available=true" label="Visit marketplace" />
@@ -94,7 +90,7 @@ function Highlights() {
     </section>
     {seasonal.length > 0 && <section className="seasonal"><div className="wrap">
       <p className="overline"><Sprout size={18} />Seasonal selection</p>
-      <SectionTitle title="Harvested this month" url="#shop" label="Browse all" />
+      <SectionTitle title="In season in Karnataka" url="#seasons" label="Harvest calendar" />
       <div className="highlight-grid">{seasonal.map(product => <ProductCard key={product.id} product={product} />)}</div>
     </div></section>}
     {(pending || issue || farms.length > 0) && <section className="wrap harvest-row">

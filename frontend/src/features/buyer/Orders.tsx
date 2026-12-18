@@ -130,6 +130,7 @@ export function OrderDetails({ id, confirmation = false }: { id: string; confirm
           <strong>{money(item.subtotal)}</strong>
         </div>)}
       </section>)}
+      {order.coupon && <p className="field-offer">Savings included · {order.coupon} · {money(order.discount)}</p>}
       {order.activeTotal !== order.total && <div className="by-bar by-muted">
         <span>Original total</span><s>{money(order.total)}</s></div>}
       <div className="by-bar by-amount"><span>Order total</span><strong>{money(order.activeTotal)}</strong></div>

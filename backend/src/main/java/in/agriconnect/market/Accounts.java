@@ -42,6 +42,8 @@ class Farmer extends RecordTime {
     String city;
     String state;
     String specialties;
+    String publicName;
+    java.math.BigDecimal latitude, longitude;
     String contactPreference;
     String verificationStatus;
     String verificationReason;

@@ -33,7 +33,7 @@ function Page({hash}: {hash:string}) {
   const roles = protectedRoles(route)
   if (route === 'home') return <HomePage />
   if (route === 'about') return <About />
-  if (['shop','farm','farmers','product'].includes(root)) return <Catalog route={route} params={params} />
+  if (['shop','farm','farmers','product','compare','seasons'].includes(root)) return <Catalog route={route} params={params} />
   if (['register','login','register/farmer'].includes(route)) return <SignIn route={route} next={params.get('next') || ''} />
   if (!roles) return <Message kind={root} next={params.get('next') || undefined} />
   return <ProtectedRoute roles={[...roles]} fallback={<SignIn route="login" next={hash.slice(1)} />} denied={<Message kind="denied" />}>

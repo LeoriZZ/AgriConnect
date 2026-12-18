@@ -50,15 +50,19 @@ public final class AccountApi {
             @NotBlank @Size(max=1200) String description, @NotBlank @Size(max=160) String location,
             @NotBlank @Size(max=80) String city, @NotBlank @Size(max=80) String district,
             @NotBlank @Size(max=80) String state, @NotBlank @Size(max=300) String specialties,
-            @NotNull Contact contactPreference) {}
+            @NotNull Contact contactPreference, @Size(max=80) String publicName,
+            @DecimalMin("-90") @DecimalMax("90") java.math.BigDecimal latitude,
+            @DecimalMin("-180") @DecimalMax("180") java.math.BigDecimal longitude) {}
     public record FarmView(long userId, String farmerName, String slug, String farmName, String description,
             String location, String city, String district, String state, String specialties,
-            Contact contactPreference, Verification verification, String reason) {}
+            Contact contactPreference, Verification verification, String reason, String publicName,
+            java.math.BigDecimal latitude, java.math.BigDecimal longitude) {}
     public record Review(@NotNull Verification decision, @NotBlank @Size(max=500) String reason) {}
     public record StateChange(@NotNull Status status, @NotBlank @Size(max=500) String reason) {}
     public record Moderation(@NotNull Boolean hidden, @NotBlank @Size(max=500) String reason) {}
     public record Publication(@NotNull Boolean published) {}
     public record Metrics(long accounts, long pendingFarms, long listings, long orders,
-                          java.math.BigDecimal deliveredValue, long publishedReviews, long hiddenListings) {}
+                          java.math.BigDecimal deliveredValue, long publishedReviews, long hiddenListings,
+                          long agreements, long redemptions, long seasonalCrops) {}
     public record Token(String token) {}
 }

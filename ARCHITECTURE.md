@@ -44,7 +44,7 @@ sequenceDiagram
     participant C as Customer
     participant O as OrderService
     participant DB as PostgreSQL
-    C->>O: Address ID and idempotency UUID
+    C->>O: Address ID, optional coupon and idempotency UUID
     O->>DB: Lock customer and check existing key
     alt Matching replay
         O-->>C: Existing order
@@ -108,7 +108,7 @@ The Vite app starts at [main.tsx](frontend/src/main.tsx). [App.tsx](frontend/src
 
 The frontend includes cookies on every API request and fetches a CSRF token before a write. A private resource returning HTTP 401 clears the current account and opens the expired-session page. A wrong password on the change-password form also returns 401, so the form checks the session before redirecting. Client route guards control which views render. Spring checks every protected request independently.
 
-`ShopProvider` is keyed by account ID. Switching users discards the old account’s UI state. The server persists the cart, wishlist, delivery addresses and orders. The browser keeps only the current view and in-progress form values in memory. On checkout it submits the address ID and an idempotency key. The key is reused for an unchanged review during a retry on that page. After a reload or uncertain response, check order history before placing another order.
+`ShopProvider` is keyed by account ID. Switching users discards the old account’s UI state. The server persists the cart, wishlist, delivery addresses and orders. The browser keeps only the current view and in-progress form values in memory. On checkout it submits the address ID, optional coupon and an idempotency key. The key is reused for an unchanged review during a retry on that page. After a reload or uncertain response, check order history before placing another order.
 
 ### Data presentation
 
@@ -127,3 +127,15 @@ The farmer overview reads inventory and delivered sales reports. Charts aggregat
 ## Operations
 
 The original project remains independent under `legacy`. Compose supplies a database for fresh checkouts. The prepared machine runs native PostgreSQL. Flyway owns schema changes and Hibernate validates them. Run integration tests against a dedicated development database as described in the [README](README.md#verify). Keep disposable authenticated browser accounts in a separate development schema from both normal accounts and `agri_demo`.
+
+## Agricultural services
+
+The [agriculture UI](frontend/src/features/agriculture) shares the existing session, request client, dialogs and product cards. The directory returns available categories and public fields. The browser filters those pages and calculates approximate great-circle distances on the device. No addresses are geocoded.
+
+[DiscoveryController](backend/src/main/java/in/agriconnect/market/DiscoveryController.java) separates regional guidance from listing visibility. Comparison matches crop, trimmed case-insensitive variety and selling unit. Java normalizes kilogram prices to the requested weight with decimal arithmetic. Bunches and pieces retain their own units.
+
+[BulkController](backend/src/main/java/in/agriconnect/market/BulkController.java) locks an owned request before changing state. One quotation row records the offer. Requests and quotes expire by date in India. Acceptance never calls checkout.
+
+[Promotions](backend/src/main/java/in/agriconnect/market/Promotions.java) calculates a cart preview and recalculates during checkout. The order service locks the buyer, products and inventory before locking the promotion. A separate statement counts committed uses after acquiring the lock. Only eligible lines share the savings. Allocation uses remaining eligible subtotal and remaining discount at each step, preserving the total to the paisa. Seller and administrator revenue uses delivered line amounts after allocation.
+
+[Inbox](backend/src/main/java/in/agriconnect/market/Inbox.java) writes alerts in the originating transaction. The UI refreshes the unread count on navigation, focus and relevant actions.

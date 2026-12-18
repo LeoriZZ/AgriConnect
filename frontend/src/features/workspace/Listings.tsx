@@ -7,7 +7,7 @@ import { Dialog } from '../../components/Dialog'
 import { Failure, Skeleton } from '../../components/Feedback'
 import { ProduceImage, tiles } from '../../components/ProduceImage'
 import { money, unit } from '../../utils/format'
-import type { Category, Product, ProductImage, Page, Unit } from '../../types/api'
+import type { Season, Category, Product, ProductImage, Page, Unit } from '../../types/api'
 import type { Alert, Farm } from './types'
 import { publication } from './actions'
 import { Badge, Empty, Head, Pager, ProductCell, SearchBox, useAction } from './ui'
@@ -49,6 +49,7 @@ function Images({ images, change }: { images: ProductImage[]; change: (images: P
 type EditorProps = { farm: Farm; product: Product | null; done: () => void }
 function Editor({ farm, product, done }: EditorProps) {
   const { busy, feedback, run } = useAction()
+  const crops = useApi<Season[]>('/seasons')
   const categories = useApi<Category[]>('/categories')
   const [measure, setMeasure] = useState<Unit>(product?.unit || 'KG')
   const [uploading, setUploading] = useState(false)
@@ -59,6 +60,8 @@ function Editor({ farm, product, done }: EditorProps) {
     const form = new FormData(e.currentTarget)
     const data = {
       name: form.get('name'), description: form.get('description'), category: form.get('category'),
+      crop: form.get('crop') || null, variety: form.get('variety'), growing: form.get('growing'),
+      storage: form.get('storage'), expected: form.get('expected'), batch: form.get('batch'),
       unit: measure, harvestDate: form.get('harvestDate'), price: Number(form.get('price')), images,
       ...(!product && { initialStock: {
         availableQty: Number(form.get('availableQty')), lowStockThreshold: Number(form.get('lowStockThreshold')),
@@ -89,12 +92,26 @@ function Editor({ farm, product, done }: EditorProps) {
     </div>
     <label>Harvest date<input name="harvestDate" type="date" required max={today} defaultValue={product?.harvestDate} /></label>
     <label>Description<textarea name="description" rows={2} maxLength={1500} required defaultValue={product?.description} /></label>
+    <details className="photo-library"><summary>Crop, variety & harvest notes</summary>
+      <p>Use the same crop and variety as other growers to help shoppers compare prices.</p>
+      {crops.error && <Failure error={crops.error} retry={crops.reload}/>}
+      <div className="ws-fields">
+        <label>Crop<select name="crop" key={crops.data?.length} defaultValue={product?.crop || ''}>
+          <option value="">Unclassified</option>{crops.data?.map(c=><option key={c.crop} value={c.crop}>{c.label}</option>)}
+        </select></label>
+        <label>Variety<input name="variety" maxLength={80} defaultValue={product?.variety || ''}/></label>
+        <label>Growing methods<input name="growing" maxLength={250} defaultValue={product?.growing || ''}/></label>
+        <label>Storage advice<input name="storage" maxLength={250} defaultValue={product?.storage || ''}/></label>
+        <label>Expected availability<input name="expected" maxLength={120} defaultValue={product?.expected || ''}/></label>
+        <label>Batch<input name="batch" maxLength={60} defaultValue={product?.batch || ''}/></label>
+      </div>
+    </details>
     <Uploads images={images} change={setImages} setUploading={setUploading} disabled={busy || uploading} />
     <details className="photo-library"><summary>Browse produce library</summary>
       <fieldset disabled={uploading || busy}><Images images={images} change={setImages} /></fieldset>
     </details>
     {feedback}
-    <button className="ws-btn ws-primary" disabled={busy || uploading}>
+    <button className="ws-btn ws-primary" disabled={busy || uploading || !crops.data}>
       {product ? 'Save changes' : farm.verification === 'APPROVED' ? 'Publish product' : 'Save draft'}
     </button>
   </form>

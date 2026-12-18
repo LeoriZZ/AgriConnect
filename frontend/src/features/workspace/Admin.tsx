@@ -61,6 +61,9 @@ function Overview() {
     </div>
     <section className="ws-card ws-activity" aria-label="Marketplace activity">
       <div><small>Delivered merchandise</small><strong>{money(data.deliveredValue)}</strong></div>
+      <div><small>Bulk agreements</small><strong>{data.agreements}</strong></div>
+      <a href="#admin/promotions"><small>Codes redeemed</small><strong>{data.redemptions}<ArrowUpRight size={16}/></strong></a>
+      <a href="#admin/seasons"><small>Seasonal crops</small><strong>{data.seasonalCrops}<ArrowUpRight size={16}/></strong></a>
       <a href="#admin/reviews"><small>Published reviews</small><strong>{data.publishedReviews}<ArrowUpRight size={16}/></strong></a>
       <a href="#admin/products?hidden=true"><small>Hidden listings</small><strong>{data.hiddenListings}<ArrowUpRight size={16}/></strong></a>
     </section>

@@ -49,9 +49,12 @@ class AdminRepository {
                     (select count(*) from farmer_profiles where verification_status='PENDING') as pending_farms,
                     (select count(*) from products where not archived) as listings,
                     (select count(*) from orders) as orders,
-                    (select coalesce(sum(subtotal),0) from order_items where status='DELIVERED') as delivered_value,
+                    (select coalesce(sum(subtotal-discount),0) from order_items where status='DELIVERED') as delivered_value,
                     (select count(*) from product_reviews where not hidden) as published_reviews,
-                    (select count(*) from products where moderated and not archived) as hidden_listings
+                    (select count(*) from products where moderated and not archived) as hidden_listings,
+                    (select count(*) from bulk_requests where status='ACCEPTED') as agreements,
+                    (select count(*) from orders where coupon is not null) as redemptions,
+                    (select count(*) from produce_groups where cardinality(months)>0) as seasonal_crops
                 """).query(Metrics.class).single();
     }
 }

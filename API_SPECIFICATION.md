@@ -2,7 +2,7 @@
 
 Default local base `http://127.0.0.1:8080/api/v1`. JSON bodies use Content-Type application/json. All amounts are INR. All requests use the methods below. GET and DELETE take no body. State-changing methods with no input also take no body.
 
-The writable lab base is `http://127.0.0.1:8182/api/v1`. The OpenAPI description includes 62 operations. The browser uses 60. GET `/health` and GET `/auth/me` are intentionally available to other clients.
+The writable lab base is `http://127.0.0.1:8182/api/v1`. The OpenAPI description includes 80 operations. The browser uses 78. GET `/health` and GET `/auth/me` are intentionally available to other clients.
 
 ## Access and session lifecycle
 
@@ -55,7 +55,7 @@ All routes in this section require ADMIN. List queries use page (default 0, maxi
 | GET | /admin/farmers | q searches farmer, farm, city or district across pages. status defaults to PENDING, also APPROVED or REJECTED, page, size → 200 paged applications |
 | PUT | /admin/farmers/{id}/verification | `{"decision":"APPROVED","reason":"Storefront reviewed"}` or REJECTED → 200 farm profile. Use farmer userId. |
 | PUT | /admin/products/{id}/moderation | `{"hidden":true,"reason":"Review listing"}` or false → 204 |
-| GET | /admin/metrics | 200 counts for accounts, pendingFarms, listings (unarchived) and orders, plus deliveredValue (INR, delivered lines), publishedReviews and hiddenListings |
+| GET | /admin/metrics | 200 counts for accounts, pendingFarms, listings (unarchived) and orders, plus deliveredValue (INR, delivered lines), publishedReviews, hiddenListings, agreements, redemptions and seasonalCrops |
 
 ## Customer address writes
 
@@ -177,6 +177,33 @@ Names and descriptions are required, with limits of 120 and 1500 characters. Use
 
 Product responses include `reviewCount` and nullable `averageRating` (one decimal, public reviews only). The listing owner also receives `lowStockThreshold`. Inventory includes `active`. A cart line adds `listing` with name, farmer slug, category, live availability, quantity and the first image for public products. Withdrawn items have null listing metadata.
 
+## Agricultural operations
+
+All paths use `/api/v1`. GET requests return 200. These new writes return 204 except for the discount preview, which returns 200. Authenticated writes require CSRF. The [live development schema](http://127.0.0.1:8182/v3/api-docs) includes the request models.
+
+| Method | Path | Contract |
+| --- | --- | --- |
+| GET | /seasons | Public crop, label, family, Karnataka months and reference. Empty months mean no calendar entry. |
+| GET | /harvest | Public. Required month 1–12, optional family, crop and zero-based page. Up to 12 matching listings, in-stock first. |
+| GET | /compare/{id} | Public matching crop, variety and selling unit. Optional grams=500 for KG only. Default 1000 retains base prices. Missing grouping returns an empty array. |
+| PUT | /admin/seasons/{crop} | Administrator sends months (set of 1–12) and source (1–180 characters). An empty set clears guidance. |
+| GET | /me/favourites | Customer’s visible followed farm slugs. |
+| PUT, DELETE | /me/favourites/{slug} | Customer follows or unfollows. Repeat requests are safe. |
+| GET | /me/bulk | Incoming farmer or outgoing customer requests. Zero-based page, 10 rows including quote terms and effective status. |
+| POST | /me/bulk | Customer sends productId, quantity above one, needed (today or later), optional requirements and requestKey UUID for deduplication. |
+| PUT | /me/bulk/{id}/quote | Owning farmer sends positive offered quantity and price per unit, availableOn, validUntil and optional notes. Both notes fields allow up to 500 characters. |
+| PUT | /me/bulk/{id}/decision/{action} | Customer CANCEL while requested, ACCEPT or REJECT while quoted. Farmer WITHDRAW while quoted. Withdrawal records CANCELLED. |
+| GET, POST | /me/promotions | Farmer’s own campaigns or administrator’s marketplace campaigns. Create with code, kind (FIXED or PERCENT), amount, minimum, optional cap, starts, ends and quota (1–1,000,000). |
+| PUT | /me/promotions/{code} | Creator scope only. Required boolean query parameter active. |
+| POST | /me/discount | Customer sends code only for a preview. Returns discount and total. No usage is consumed. |
+| GET | /me/notifications | Signed-in account. Zero-based page, 10 messages, unread count and total. |
+| PUT | /me/notifications/{id} | Mark one owned message as read. |
+| PUT | /me/notifications | Mark all owned messages as read. |
+
+Dates are ISO local dates in India. Today ≤ validUntil ≤ availableOn ≤ needed. Open requests and offers become EXPIRED after their deadline. Invalid transitions return 409 and inaccessible records generally return 404. Accepted offers do not place orders.
+
+Listing writes and reads support optional crop key, variety, growing, storage, expected and batch. Public storefronts include available categories, optional publicName and opt-in rounded latitude and longitude. Both coordinates must be supplied together or omitted. Private contact details remain separate.
+
 ## Customer purchases
 
 These routes require CUSTOMER.
@@ -221,9 +248,11 @@ Example response
 }
 ~~~
 
+Checkout accepts one optional `coupon` (3–24 uppercase letters, digits, underscores or hyphens). The retry key is bound to the same address and coupon. Server validation uses current eligible items and campaign limits. The buyer receives coupon and discount, net total and activeTotal. Order lines return the original price, allocated discount and net subtotal. Farmer responses exclude coupon codes and show only their own portion.
+
 ## Fulfilment rules
 
-Each seller advances all their lines together through PENDING → CONFIRMED → PREPARING → SHIPPED → DELIVERED. Cancellation is permitted before shipping. CANCELLED and DELIVERED are terminal. An order shows the least advanced active stage or CANCELLED if all lines are cancelled. Total preserves the original amount and activeTotal excludes cancelled lines. Farmer totals include only that farm. Sales sum delivered line snapshots, before any future discounts or fees.
+Each seller advances all their lines together through PENDING → CONFIRMED → PREPARING → SHIPPED → DELIVERED. Cancellation is permitted before shipping. CANCELLED and DELIVERED are terminal. An order shows the least advanced active stage or CANCELLED if all lines are cancelled. Total preserves the original amount and activeTotal excludes cancelled lines. Farmer totals include only that farm. Sales sum delivered line amounts after allocated discounts.
 
 ## Errors
 

@@ -34,11 +34,14 @@ public final class MarketApi {
             @NotNull Unit unit,
             @NotNull @PastOrPresent LocalDate harvestDate,
             @NotNull @Size(max = 8) List<@NotNull @Valid Image> images,
+            @Size(max=40) String crop, @Size(max=80) String variety, @Size(max=250) String growing,
+            @Size(max=250) String storage, @Size(max=120) String expected, @Size(max=60) String batch,
             @Valid Stock initialStock) {}
 
     public record ProductView(long id, String name, String description, String category, String farmer,
             BigDecimal price, Unit unit, LocalDate harvestDate, BigDecimal availableQty,
-            boolean available, boolean archived, boolean published, boolean moderated, List<Image> images, long reviewCount, BigDecimal averageRating, BigDecimal lowStockThreshold, Instant createdAt, Instant updatedAt) {}
+            boolean available, boolean archived, boolean published, boolean moderated, List<Image> images, long reviewCount, BigDecimal averageRating, BigDecimal lowStockThreshold, Instant createdAt, Instant updatedAt,
+            String crop,String variety,String growing,String storage,String expected,String batch) {}
 
     public record Search(@Size(max = 120) String q, @Size(max = 64) String category,
             @Size(max = 64) String farmer,
@@ -56,14 +59,15 @@ public final class MarketApi {
     public record Cart(List<CartLine> items, BigDecimal total) {}
     public record Shipping(String recipient, String line1, String city, String state, String pin) {}
     public record AddressView(long id, Shipping address, boolean primary) {}
-    public record Checkout(@NotNull @Positive Long addressId, @NotNull UUID idempotencyKey) {}
+    public record Checkout(@NotNull @Positive Long addressId, @NotNull UUID idempotencyKey, @Pattern(regexp="[A-Z0-9_-]{3,24}") String coupon) {}
     public record Transition(@NotNull Status status) {}
     public record OrderLine(long productId, String farmer, String name, Unit unit, BigDecimal quantity,
-                            BigDecimal price, BigDecimal subtotal, Status status) {}
+                            BigDecimal price, BigDecimal subtotal, BigDecimal discount, Status status) {}
     public record OrderView(UUID id, Instant createdAt, List<OrderLine> items, BigDecimal total,
-                            BigDecimal activeTotal, Status status, Shipping delivery) {}
+                            BigDecimal activeTotal, Status status, Shipping delivery, String coupon, BigDecimal discount) {}
     public record Storefront(String slug, String farmName, String district, boolean verified, boolean demo,
-            String description, String city, String state, String specialties) {}
+            String description, String city, String state, String specialties, String publicName,
+            java.math.BigDecimal latitude, java.math.BigDecimal longitude, List<String> categories) {}
     public record StockLine(long productId, String name, Unit unit, BigDecimal availableQty,
                             BigDecimal lowStockThreshold) {}
     public record StockSummary(long listings, long inStock, long lowStock, long outOfStock, long active) {}

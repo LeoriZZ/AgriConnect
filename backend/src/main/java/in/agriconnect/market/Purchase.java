@@ -21,6 +21,8 @@ class Purchase extends RecordTime {
     @ManyToOne(fetch = FetchType.LAZY)
     Address address;
     BigDecimal total;
+    String coupon;
+    BigDecimal discount=BigDecimal.ZERO;
     @OneToOne(mappedBy = "order", cascade = CascadeType.ALL, optional = false, fetch = FetchType.LAZY)
     OrderAddress shipping;
     @OneToMany(mappedBy = "order", cascade = CascadeType.ALL)
@@ -58,10 +60,11 @@ class OrderItem extends RecordTime {
     BigDecimal quantity;
     BigDecimal price;
     BigDecimal subtotal;
+    BigDecimal discount=BigDecimal.ZERO;
     @Enumerated(EnumType.STRING)
     Status status;
 
     OrderLine view() {
-        return new OrderLine(productId, farmer.slug, name, unit, quantity, price, subtotal, status);
+        return new OrderLine(productId, farmer.slug, name, unit, quantity, price, subtotal.subtract(discount), discount, status);
     }
 }

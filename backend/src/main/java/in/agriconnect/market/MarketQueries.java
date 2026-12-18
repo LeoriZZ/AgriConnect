@@ -14,11 +14,23 @@ class MarketQueries {
 
     MarketQueries(JdbcClient db) { this.db = db; }
 
+    boolean validCrop(String crop) {
+        return db.sql("select exists(select 1 from produce_groups where crop=?)").param(crop).query(Boolean.class).single();
+    }
+    private static final String CATEGORIES = """
+        select distinct c.name from products p join categories c on c.id=p.category_id
+        join inventory i on i.product_id=p.id
+        where p.published and not p.archived and not p.moderated and i.available_qty>0 and p.farmer_id=
+        """;
+    List<String> families(long id) {
+        return db.sql(CATEGORIES+"?").param(id).query(String.class).list();
+    }
+
     record Preview(Storefront farm,List<Long> ids,long total) {}
 
     List<Preview> directory(int page) {
         return db.sql("""
-            select f.*,u.demo,count(*) over() as total,photos.ids
+            select f.*,u.demo,count(*) over() as total,photos.ids,array(%s f.user_id) as categories
             from farmer_profiles f join users u on u.id=f.user_id
             cross join lateral (
               select array(select p.id from products p where p.farmer_id=f.user_id and p.published
@@ -26,9 +38,11 @@ class MarketQueries {
             ) photos
             where f.verified and u.enabled and cardinality(photos.ids)>0
             order by f.farm_name,f.user_id limit 16 offset ?
-            """).param(page*16).query((r,i) -> new Preview(new Storefront(r.getString("slug"),
+            """.formatted(CATEGORIES)).param(page*16).query((r,i) -> new Preview(new Storefront(r.getString("slug"),
                 r.getString("farm_name"),r.getString("district"),true,r.getBoolean("demo"),
-                r.getString("description"),r.getString("city"),r.getString("state"),r.getString("specialties")),
+                r.getString("description"),r.getString("city"),r.getString("state"),r.getString("specialties"),
+                r.getString("public_name"),r.getBigDecimal("latitude"),r.getBigDecimal("longitude"),
+                List.of((String[])r.getArray("categories").getArray())),
                 List.of((Long[])r.getArray("ids").getArray()),r.getLong("total"))).list();
     }
 
@@ -62,7 +76,7 @@ class MarketQueries {
 
     Sales sales(long farmer) {
         return db.sql("""
-            select count(distinct order_id), count(*), coalesce(sum(subtotal), 0.00)
+            select count(distinct order_id), count(*), coalesce(sum(subtotal-discount), 0.00)
             from order_items where farmer_id = ? and status = 'DELIVERED'
             """).param(farmer).query((rs, n) -> new Sales(rs.getLong(1), rs.getLong(2),
                     rs.getBigDecimal(3))).single();

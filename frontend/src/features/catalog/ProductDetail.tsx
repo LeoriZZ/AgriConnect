@@ -1,3 +1,4 @@
+import { Origin } from '../agriculture/Origin'
 import { useState, type FormEvent } from 'react'
 import { ArrowRight, ArrowUpRight, CalendarDays, Expand, MapPin, Minus, Plus, ShoppingBag, Store } from 'lucide-react'
 import { Dialog } from '../../components/Dialog'
@@ -137,6 +138,7 @@ export function ProductDetail({ id }: { id: string }) {
         </>}
       </div>
     </div>
+    {farm.data && <Origin product={product} farm={farm.data}/>}
     <Reviews product={product} onChange={setRatings} />
     <Related product={product} />
   </>

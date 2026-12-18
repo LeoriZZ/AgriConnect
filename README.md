@@ -2,9 +2,9 @@
 
 AgriConnect connects Karnataka farms with households. Customers can discover growers, compare harvests and order from several farms in one checkout. Farmers manage their storefront, listings, inventory and deliveries. Administrators review farms, accounts and public listings.
 
-The Phase 5 interface uses React, TypeScript and Vite. The Java 21 Spring Boot API manages sessions, authorization, inventory, totals and order transactions in PostgreSQL. The [frontend integration checklist](FRONTEND_INTEGRATION.md) maps each page to the API and lists remaining work.
+The Phase 6 interface uses React, TypeScript and Vite. The Java 21 Spring Boot API manages sessions, authorization, inventory, totals and order transactions in PostgreSQL. The [frontend integration checklist](FRONTEND_INTEGRATION.md) maps each page to the API and lists remaining work.
 
-See the [Phase 5 test results and screenshots](PHASE5_QA.md) and [Phase 4 gallery](PHASE4_QA.md).
+See [Phase 6 results and screenshots](PHASE6_QA.md), [Phase 5 tests](PHASE5_QA.md) and [Phase 4 gallery](PHASE4_QA.md).
 
 **Local demonstration only.** Placing an order saves it and updates stock. AgriConnect does not collect payment or arrange physical delivery.
 
@@ -26,6 +26,15 @@ Only the explicit `lab` mode initializes the writable `agri_lab` schema. It star
 **Accounts.** Register a new customer or farmer, or read the generated sign-ins privately from `D:\javam\.local\agri_lab\credentials.json`. The starter accounts are `admin@demo.invalid`, `buyer-a@demo.invalid`, `buyer-b@demo.invalid` and `grower-a@demo.invalid` through `grower-f@demo.invalid`. Keep this ignored file private. It contains initial passwords only. Changing one does not update the file. A missing file for an existing lab stops startup to prevent a silent account reset.
 
 **Try the complete flow.** Use separate browser profiles for the customer, seller and administrator. Submit a new storefront and add a draft with a photo. Approve it under Farmer reviews, publish the listing, then buy it from the customer profile. Advance the seller order through delivery. The buyer can then review the product, and the administrator can moderate that feedback. Moderated listings are recoverable under Moderation → Hidden listings.
+
+## Agricultural features
+
+- Open [In season](http://127.0.0.1:5175/#seasons) for typical Karnataka harvest windows. A calendar entry does not promise stock. The [reference notes](PHASE6_QA.md#seasonal-sources) describe the sources.
+- Search [Our farmers](http://127.0.0.1:5175/#farmers) by public name, location, specialty and in-stock category. Nearby search requires a manually chosen reference point and a farm that has shared an approximate area. Follow a storefront to save it in your account.
+- Find Yelakki Bananas in the lab. Under **Farm to door**, compare prices per kilogram or 500 g. Farmers edit crop, variety and harvest notes inside the listing editor.
+- Request a bulk quote, then sign in as the listing’s grower in another profile. Respond under **Bulk requests**. Acceptance records an agreement only. No stock, order, payment or delivery is created.
+- A grower can create a code for their produce. An administrator can create marketplace codes and maintain harvest months. Apply a code at checkout. Discounts and remaining uses are checked again when placing the order.
+- The bell opens your notifications. Refresh the list for recent activity.
 
 ## Windows quick start on the prepared workstation
 
@@ -108,7 +117,7 @@ Set-Location frontend
 npm.cmd run e2e
 ```
 
-On a fresh setup use Java 21 on PATH in place of the workspace JDK. See [Phase 5 QA](PHASE5_QA.md) for coverage, constraints and screenshots.
+On a fresh setup use Java 21 on PATH in place of the workspace JDK. See [Phase 6 QA](PHASE6_QA.md) for coverage, constraints and screenshots.
 
 ## Verify
 

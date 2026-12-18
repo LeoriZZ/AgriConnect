@@ -53,9 +53,11 @@ class DemoSeed implements ApplicationRunner {
         if (Boolean.TRUE.equals(db.queryForObject("select exists(select 1 from users)", Boolean.class))) {
             if (lab && !seededLab)
                 throw new IllegalStateException("Cannot seed an existing database.");
+            if (seededLab && db.update("update lab_marker set tagged=true where not tagged")==1) tagCrops();
             return; // Never merge demo accounts into an existing account database.
         }
         new ResourceDatabasePopulator(new ClassPathResource("demo/seed.sql")).execute(db.getDataSource());
+        tagCrops();
         if (!lab) return;
         // Convert only brand-new, isolated fixtures to ordinary authenticated principals.
         for (String email : db.queryForList("select email from users where demo", String.class)) {
@@ -64,7 +66,11 @@ class DemoSeed implements ApplicationRunner {
         }
         db.update("update farmer_profiles set description='Fictional demonstration farm in ' || district || ', Karnataka.'");
         accounts.provisionAdmin("admin@demo.invalid",hash("ADMIN"));
-        db.update("insert into lab_marker values(true)");
+        db.update("insert into lab_marker values(true,true)");
+    }
+
+    private void tagCrops() {
+        new ResourceDatabasePopulator(new ClassPathResource("demo/crops.sql")).execute(db.getDataSource());
     }
 
     private String hash(String alias) {

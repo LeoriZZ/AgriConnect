@@ -1,3 +1,4 @@
+import { InboxLink } from '../features/agriculture/Inbox'
 import { useState, type ReactNode } from 'react'
 import { Heart, Menu, Search, ShoppingBasket, MapPin, ArrowUpRight, LayoutDashboard } from 'lucide-react'
 import { motion } from 'motion/react'
@@ -9,7 +10,7 @@ import { CartDrawer } from '../features/buyer/CartDrawer'
 import { dashboard } from '../services/auth'
 import { useShop } from '../hooks/useShop'
 
-const pages = [['home', 'Home'], ['shop', 'Marketplace'], ['farmers', 'Our farmers'], ['about', 'How it works']] as const
+const pages = [['home', 'Home'], ['shop', 'Marketplace'], ['farmers', 'Our farmers'], ['seasons', 'In season']] as const
 
 function SearchBar({ query }: {query:string}) {
   return <search className="site-search"><form onSubmit={e => {
@@ -44,6 +45,7 @@ function Header({route,query}: {route:string;query:string}) {
         ? <span className="market-region"><MapPin size={17} />Karnataka, India</span>
         : <SearchBar query={query} />}
       <div className="site-actions">
+        <InboxLink route={route}/>
         <AccountMenu route={route} />
         {canShop ? <>
           <a className="icon-button site-wish" href="#account/wishlist" aria-label={`Wishlist, ${wishlist.length} saved`}>
@@ -71,7 +73,7 @@ function Footer() {
     <div className="wrap">
       <div className="footer-top">
         <div><Brand /><p>Good food begins with knowing who grew it.</p><span><MapPin size={15} />Karnataka, India</span></div>
-        <div><strong>Discover</strong><a href="#shop">Marketplace</a><a href="#farmers">Our farmers</a><a href="#about">How it works</a></div>
+        <div><strong>Discover</strong><a href="#shop">Marketplace</a><a href="#farmers">Our farmers</a><a href="#seasons">In season</a><a href="#about">How it works</a></div>
         <div><strong>Account</strong>{user ? <>
           <a href={'#' + dashboard(user.role)}>Dashboard</a><a href="#account/profile">Profile</a><a href="#account/security">Security</a>
         </> : <><a href="#login">Sign in</a><a href="#register">Create account</a><a href="#register/farmer">Sell your produce <ArrowUpRight size={14} /></a></>}</div>

@@ -424,7 +424,7 @@ article.ws-review strong{overflow-wrap:anywhere}
 .ws-actions input[type=date]{min-height:38px;color:var(--forest);background:white;border:1px solid #bacac0;padding:5px 8px;border-radius:9px}
 .ws-date{font-size:13px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 @media(max-width:600px){.ws-date{flex:1;min-width:115px}.ws-date input{min-width:0;width:100%}}
-.ws-card.ws-activity {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding-block:18px}
+.ws-card.ws-activity {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));row-gap:20px;padding-block:18px}
 .ws-activity>* {display:grid;gap:6px;align-content:space-between;padding-inline:var(--ws-pad)}
 .ws-activity>*+* {border-left:1px solid var(--ws-rule)}
 .ws-activity strong {display:flex;align-items:center;gap:8px;color:var(--forest);font-size:20px;overflow-wrap:anywhere}

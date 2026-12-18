@@ -1,3 +1,7 @@
+import { Bulk } from '../agriculture/Trade'
+import { Discover } from '../agriculture/Discover'
+import { Inbox } from '../agriculture/Inbox'
+import { Bell,Boxes,Tractor } from 'lucide-react'
 import { useState } from 'react'
 import {
   ArrowRight, ArrowUpRight, ChevronDown, Heart, LayoutGrid, LockKeyhole, MapPin, Package,
@@ -21,6 +25,9 @@ const links = [
   { path: 'account', name: 'Overview', Icon: LayoutGrid },
   { path: 'account/orders', name: 'Orders', Icon: Package },
   { path: 'account/wishlist', name: 'Wishlist', Icon: Heart },
+  { path: 'account/farms', name: 'Favourite farms', Icon: Tractor },
+  { path: 'account/bulk', name: 'Bulk requests', Icon: Boxes },
+  { path: 'account/notifications', name: 'Notifications', Icon: Bell },
   { path: 'account/addresses', name: 'Addresses', Icon: MapPin },
   { path: 'account/profile', name: 'Personal profile', Icon: UserRound },
   { path: 'account/security', name: 'Security', Icon: LockKeyhole },
@@ -122,6 +129,7 @@ function Account({ route }: { route: string }) {
         : detail ? <OrderDetails id={route.slice('account/orders/'.length)} />
         : route === 'account/addresses' ? <Addresses />
         : route === 'account/wishlist' ? <Wishlist />
+        : route==='account/farms'?<Discover saved/>:route==='account/bulk'?<Bulk/>:route==='account/notifications'?<Inbox buyer/>
         : settings ? <AccountSettings security={route === 'account/security'} />
         : <a className="by-link" href="#account">Return to your account</a>}
     </div>

@@ -30,8 +30,8 @@
 .by-stack .by-cart-group:nth-child(2n) .by-symbol { background:#fbf0d6; color:#91621b }
 .by-area:has(.by-shop) { background: #f6f6ed url(/contour.svg) left top / min(60vw,970px) auto no-repeat }
 .by-checkout .by-summary { box-shadow:0 10px 32px #41572d0d; position:sticky; top:24px }
-.by-review .by-summary .btn { background:#b84317 }
-.by-review .by-summary .btn:hover:not(:disabled) { background:#963810 }
+.by-review .by-summary>.btn { background:#b84317 }
+.by-review .by-summary>.btn:hover:not(:disabled) { background:#963810 }
 .by-review .by-panel { background:#fffefb }
 .by-line { display: grid; grid-template-columns: 73px 1fr auto minmax(65px, auto) auto; gap: 15px; align-items: center; border-top: var(--by-edge); padding-top: 18px; margin-top: 18px; }
 .by-thumb { display: grid; aspect-ratio: 1; border-radius: 13px; overflow: hidden; color: var(--green); background: var(--ivory); place-items: center; }

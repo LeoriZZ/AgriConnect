@@ -18,8 +18,13 @@ class OrderService {
     private final Products products;
     private final MarketQueries queries;
 
-    OrderService(CurrentActor actor, Addresses addresses, Carts carts, Orders orders,
+    private final Promotions promotions;
+    private final Inbox inbox;
+
+    OrderService(Inbox inbox,Promotions promotions,CurrentActor actor, Addresses addresses, Carts carts, Orders orders,
                  Products products, MarketQueries queries) {
+        this.inbox=inbox;
+        this.promotions=promotions;
         this.actor = actor;
         this.addresses = addresses;
         this.carts = carts;
@@ -34,6 +39,7 @@ class OrderService {
         if (replay.isPresent()) {
             Purchase existing = replay.get();
             if (!existing.address.getId().equals(input.addressId())) throw conflict("Key used with another address.");
+            if(!java.util.Objects.equals(input.coupon(),existing.coupon)) throw conflict("Key used with a different promotion.");
             return view(existing, null);
         }
 
@@ -72,10 +78,17 @@ class OrderService {
             item.status = Status.PENDING;
             order.items.add(item);
             order.total = Rules.checkAmount(order.total.add(item.subtotal));
+            boolean above = p.inventory.availableQty.compareTo(p.inventory.lowStockThreshold)>0;
             p.inventory.availableQty = p.inventory.availableQty.subtract(item.quantity);
+            if(above && p.inventory.availableQty.compareTo(p.inventory.lowStockThreshold)<=0)
+                inbox.send(p.farmer.id,"Low stock · "+p.name,"farmer/inventory");
             p.touch();
         }
+        promotions.apply(order,input.coupon());
         orders.saveAndFlush(order);
+        inbox.send(customer.id,"Order placed · ₹"+order.total,"account/orders/"+order.publicId);
+        order.items.stream().map(i->i.farmer.id).distinct().forEach(id->
+            inbox.send(id,"New order · "+order.publicId.toString().substring(0,8),"farmer/orders"));
         carts.clear(customer.id);
         return view(order, null);
     }
@@ -128,6 +141,9 @@ class OrderService {
             for (Product p : listings) p.restore(quantities.get(p.getId()));
         }
         items.forEach(i -> i.status = status);
+        inbox.status(order.id,status.name());
+        if(status==Status.CANCELLED) items.stream().map(i->i.farmer.id).distinct().forEach(id->
+            inbox.send(id,"Order cancelled · "+order.publicId.toString().substring(0,8),"farmer/orders"));
         order.touch();
     }
 
@@ -140,6 +156,7 @@ class OrderService {
         BigDecimal active = lines.stream().filter(i -> i.status() != Status.CANCELLED)
                 .map(OrderLine::subtotal).reduce(BigDecimal.ZERO, BigDecimal::add);
         return new OrderView(order.publicId, order.createdAt, lines, total, active, Rules.overall(lines),
-                seller == null ? BasketService.shipping(order.shipping.destination) : null);
+                seller == null ? BasketService.shipping(order.shipping.destination) : null,
+                seller==null ? order.coupon : null, lines.stream().map(OrderLine::discount).reduce(BigDecimal.ZERO,BigDecimal::add));
     }
 }

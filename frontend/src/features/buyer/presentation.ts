@@ -23,7 +23,7 @@ export function showCancellation(items: OrderItem[]) {
 export type Intent = { signature: string; key: string }
 
 // Retry a reviewed checkout without submitting the same order twice.
-export function checkoutIntent(previous: Intent | null, cart: Cart, selected: Address): Intent {
-  const signature = JSON.stringify([cart, selected.id, selected.address])
+export function checkoutIntent(previous: Intent | null, cart: Cart, selected: Address, coupon?:string): Intent {
+  const signature = JSON.stringify([cart, selected.id, selected.address, coupon])
   return previous?.signature === signature ? previous : { signature, key: crypto.randomUUID() }
 }

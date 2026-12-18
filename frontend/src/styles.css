@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "./layouts/site.css";
+@import "./features/agriculture/fields.css";
 
 :root {
   --forest:#103e2c; --green:#217646; --ivory:#f7f5ed; --gold:#d9a441;

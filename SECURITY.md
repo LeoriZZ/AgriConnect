@@ -61,6 +61,14 @@ The launcher requires the dev profile, loopback host, local PostgreSQL, explicit
 - Removing a photo detaches it when saving a listing. Files may remain in storage, including unused uploads. Add quotas, retention and background cleanup before public release. The optional Cloudinary adapter uses server-side Basic authentication over HTTPS and unlisted public delivery URLs. A known CDN URL can bypass local visibility changes. Use private delivery and revocation before hosting restricted photos.
 - Only the purchasing customer may write a review after delivery. A unique constraint prevents duplicates. Role checks, customer-scoped updates and the delivered-line query prevent seller self-review and cross-account edits. Reviews expose no private account fields. Administrators can hide and restore reviews with an audited reason.
 
+## Agricultural features
+
+Public season and comparison reads exclude drafts and hidden offers. Only administrators may change the calendar. A grower can supply a public name independently of their account name. The backend validates coordinate pairs and rounds to tenths of a degree before storage. Use a nearby town, never a residential point. Leave both blank to withdraw sharing. Private location, buyer addresses and contact details stay out of discovery. The shopper’s reference point remains in browser memory.
+
+Customers own their saved farms and bulk requests. Only the product owner can quote or withdraw. Customer decisions and farmer responses lock the corresponding request and validate its state. Keep personal data out of requirements and quote notes. Alerts use the authenticated recipient for reads and changes. A foreign notice ID returns 404. Writes use the existing session and CSRF checks.
+
+Promotion scope comes from the authenticated role. Farmers control only their own campaigns, administrators control marketplace campaigns. Prices, discounts and quota consumption are server decisions. A preview consumes no stock or usage. A committed order consumes one use, including after cancellation. Replays cannot duplicate the order or its alerts.
+
 ## Limitations before release
 
 This is a single-instance design. Session and throttling state disappear on restart. Multiple replicas would need shared state or a revised routing and revocation design. Add email ownership verification, secure recovery, stronger administrator authentication, registration abuse controls and monitored audit retention. Review TLS, trusted proxy IP handling, browser security headers, database permissions, backups, load limits and dependency updates. Test the deployed configuration separately. The included suite covers application behavior. Production assurance requires additional testing.

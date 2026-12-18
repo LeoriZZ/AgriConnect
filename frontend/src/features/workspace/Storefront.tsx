@@ -34,6 +34,7 @@ export function Storefront({ farm, reload }: { farm: Farm; reload: () => void })
   function review(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const data = Object.fromEntries(new FormData(e.currentTarget))
+    if (!data.latitude && !data.longitude) { delete data.latitude; delete data.longitude }
     if (approved) setPending(data)
     else submit(data)
   }
@@ -57,6 +58,14 @@ export function Storefront({ farm, reload }: { farm: Farm; reload: () => void })
         <label>District<input name="district" maxLength={80} defaultValue={farm.district === 'Pending' ? '' : farm.district} required /></label>
         <label>State<input name="state" maxLength={80} defaultValue={farm.state} required /></label>
       </div>
+      <label>Public grower name (optional)<input name="publicName" maxLength={80} defaultValue={farm.publicName || ''}/></label>
+      <details className="photo-library"><summary>Nearby discovery · optional</summary>
+        <p>To share an approximate area, enter both coordinates for a nearby town. We round to one decimal place. Leave both blank to stay off distance searches.</p>
+        <div className="ws-fields">
+          <label>Public latitude<input type="number" step="any" min="-90" max="90" defaultValue={farm.latitude ?? ''} name="latitude"/></label>
+          <label>Public longitude<input type="number" step="any" min="-180" max="180" defaultValue={farm.longitude ?? ''} name="longitude"/></label>
+        </div>
+      </details>
       <h2>Private details</h2>
       <div className="ws-fields">
         <label>Farm location<input name="location" maxLength={160} defaultValue={farm.location} required /></label>

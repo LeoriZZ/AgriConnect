@@ -1,3 +1,7 @@
+import { Bulk,Promotions } from '../agriculture/Trade'
+import { SeasonAdmin } from '../agriculture/Seasons'
+import { Inbox } from '../agriculture/Inbox'
+import { Bell,Ticket,CalendarDays } from 'lucide-react'
 import { useState } from 'react'
 import {
   ArrowUpRight, Boxes, ChartNoAxesCombined, ChevronDown, ClipboardCheck,
@@ -13,11 +17,13 @@ type Link = [string, string, LucideIcon]
 const sellerMenu: Link[] = [
   ['', 'Overview', LayoutDashboard], ['products', 'Products', Package],
   ['inventory', 'Inventory', Boxes], ['orders', 'Orders', ShoppingBag],
+  ['bulk','Bulk requests',Boxes],['promotions','Promotions',Ticket],['notifications','Notifications',Bell],
   ['analytics', 'Analytics', ChartNoAxesCombined], ['storefront', 'Storefront', Store],
 ]
 const adminMenu: Link[] = [
   ['', 'Overview', LayoutDashboard], ['users', 'Users', Users],
   ['farmers', 'Farmer reviews', ClipboardCheck], ['products', 'Moderation', ShieldCheck],
+  ['seasons','Harvest calendar',CalendarDays],['promotions','Promotions',Ticket],['notifications','Notifications',Bell],
   ['reviews', 'Product reviews', MessageSquare],
 ]
 
@@ -51,6 +57,8 @@ export function Workspace({ route }: { route: string }) {
       </aside>
       <div className="ws-main" key={route}>
         {!page ? <a href={'#' + root}>Back to overview</a> :
+          section==='notifications'?<Inbox/>:section==='seasons'?<SeasonAdmin/>:
+          section==='bulk'?<Bulk seller/>:section==='promotions'?<Promotions admin={admin}/>:
           admin ? <Admin page={section} /> : <Farmer page={section} />}
       </div>
     </div>

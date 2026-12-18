@@ -22,8 +22,10 @@ class CatalogService {
 
     private final in.agriconnect.security.RuntimeMode mode;
     private final MediaService media;
-    CatalogService(in.agriconnect.security.RuntimeMode mode, MediaService media, Products products, CategoryRepository categories, Farmers farmers,
+    private final Inbox inbox;
+    CatalogService(Inbox inbox,in.agriconnect.security.RuntimeMode mode, MediaService media, Products products, CategoryRepository categories, Farmers farmers,
                    CurrentActor actor, MarketQueries queries) {
+        this.inbox = inbox;
         this.mode = mode;
         this.media = media;
         this.products = products;
@@ -136,6 +138,13 @@ class CatalogService {
         p.price = input.price();
         p.category = categories.findBySlug(input.category()).orElseThrow(() -> invalid("Unknown category."));
         p.harvestDate = input.harvestDate();
+        if(input.crop()!=null && !queries.validCrop(input.crop())) throw invalid("Unknown crop.");
+        p.crop=input.crop();
+        p.variety=input.variety()==null ? null : input.variety().strip();
+        p.growing=input.growing();
+        p.storage=input.storage();
+        p.expected=input.expected();
+        p.batch=input.batch();
         p.touch();
         var keys = new HashSet<String>();
         for (var photo : input.images()) {
@@ -161,7 +170,10 @@ class CatalogService {
     @Transactional
     ProductView updateStock(long id, Stock input) {
         var p = owned(id);
+        boolean above = p.inventory.availableQty.compareTo(p.inventory.lowStockThreshold)>0;
         stock(p, input);
+        if(above && p.inventory.availableQty.compareTo(p.inventory.lowStockThreshold)<=0)
+            inbox.send(p.farmer.id,"Low stock · "+p.name,"farmer/inventory");
         p.touch();
         products.flush();
         return p.view();
@@ -190,7 +202,7 @@ class CatalogService {
         Farmer f = slug == null ? actor.farmer() : farmers.findBySlugAndVerifiedTrueAndUserEnabledTrue(slug)
                 .orElseThrow(() -> missing("Farm"));
         return new Storefront(f.slug, f.farmName, f.district, f.verified, f.user.demo,
-                f.description, f.city, f.state, f.specialties);
+                f.description, f.city, f.state, f.specialties, f.publicName, f.latitude, f.longitude, queries.families(f.id));
     }
 
     StockSummary summary() { return queries.inventory(actor.farmer().id); }

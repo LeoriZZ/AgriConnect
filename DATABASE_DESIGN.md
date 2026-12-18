@@ -72,7 +72,7 @@ The audit target constraint now accepts REVIEW. Partial indexes support ratings 
 ## Financial and inventory invariants
 
 - INR amounts are numeric(14,2) and Java BigDecimal. Quantity is numeric(12,3). API validation rejects excess precision. PIECE and BUNCH require integers. Line calculations multiply at full precision and round HALF_UP to paise. The database checks subtotal = round(price × quantity, 2).
-- Both the cart and checkout use current server prices. Checkout stores the original sum and each line's historical price. A matching (customer, idempotency key) retry returns the original result for that address. A changed address conflicts. A new purchase needs a new key.
+- Both the cart and checkout use current server prices. Checkout stores the original discounted sum and each line's historical price. A matching (customer, idempotency key) retry returns the original result for that address. A changed address or coupon conflicts. A new purchase needs a new key.
 - Checkout locks the buyer profile before reading selected IDs. It acquires product locks in ascending ID order, then inventory locks in the same order. Stock updates, archive, edits and cancellation use the same product lock order. Cart validation reserves no stock. Hibernate applies the validated deductions inside a single transaction. A late cart-clear error rolls back the flushed order, address snapshot, items and inventory.
 - Seller transitions and cancellation first lock the order row. Invalid transitions fail before restoration. An eligible cancellation restores only its active lines. A duplicate attempt cannot add stock a second time. The item status is authoritative. The API derives overall status and active total so a partial cancellation or delivery cannot overwrite another farmer's progress.
 - Sales count distinct orders with delivered lines for that seller and sum only those line subtotals. Zero activity yields zero sales. There are no payment records.
@@ -85,4 +85,21 @@ Explicit writable demo mode uses agri_lab. A first-run transaction converts only
 
 ## Planned extensions
 
-Favourite farmers, notifications and delivery event history would require new migrations. Keep V1–V4 immutable.
+A timestamped delivery history would require a later migration. Keep applied migrations immutable.
+
+## V5 agricultural records
+
+[V5](backend/src/main/resources/db/migration/V5__agriculture.sql) adds six tables, bringing the application total to 23. Flyway history is separate.
+
+| Table | Relationship and constraints |
+| --- | --- |
+| produce_groups | Stable crop key, unique label, family, integer months restricted to 1–12 and reference note. Empty months mean no guidance. |
+| favourite_farms | Customer and farmer profile pair as primary key. |
+| bulk_requests | Customer and product foreign keys, listing name and unit snapshots, quantity above one, date, requirements, status and unique customer/request UUID pair. Buyer and product indexes support both queues. |
+| quotations | One row per request. Positive offered quantity and unit price, validity ending by the availability date, optional notes. |
+| promotions | Unique code, optional farmer owner, fixed or percentage amount, eligible minimum, optional cap, inclusive dates, quota and active flag. A null owner means marketplace scope. |
+| notifications | Recipient references users. Message, destination, creation time and read flag. Indexes support descending history and unread counts. |
+
+Products add an optional crop foreign key, variety, growing methods, storage advice, availability text and batch. A partial index covers public comparisons. The farmer profile adds a separate public name and paired numeric coordinates at one decimal. The lab marker tracks one-time [fixture tagging](backend/src/main/resources/demo/crops.sql).
+
+Orders with a coupon foreign key are the redemption ledger. A partial index supports counts. Cancellations preserve the original redemption. Each order stores its discount and each line stores a discount bounded by its gross subtotal. Previous orders default to zero discount. Quote expiry is derived at read and decision time.

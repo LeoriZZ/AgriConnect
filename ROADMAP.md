@@ -9,17 +9,17 @@ The local application now includes a public marketplace, customer account area a
 | 3 · Complete locally | Customer and farmer registration, cookie sessions, CSRF, ownership, addresses, administrator provisioning, review and moderation, minimal React account controls | PostgreSQL regressions, session and production guard tests, role checks, browser registration and sign-in |
 | 4 · Complete locally | Product discovery, gallery, storefronts, customer checkout and order tracking, seller inventory and fulfilment, Recharts analytics and administration | [Browser review at five widths](PHASE4_QA.md), TypeScript, lint, production build, 22 frontend tests and 37 backend tests passed |
 | 5 · Complete locally | Writable isolated marketplace, photo uploads, verified ratings, moderation recovery and dashboard data | [Regression, Playwright, accessibility and restart evidence](PHASE5_QA.md) |
-| 6 · Marketplace extensions | Consider saved farms, nearby discovery, unit-aware price comparisons, notifications and bulk trade | Define permissions, content review, location privacy, storage validation and performance limits before exposing new controls |
+| 6 · Complete locally | Seasonal discovery, location-aware directory, favourites, crop comparison, harvest notes, quotations, promotions and notifications | [Phase 6 evidence and gallery](PHASE6_QA.md) |
 
 <a id="phase-5-priorities"></a>
 
 The [Phase 4 handoff](PHASE4_QA.md#phase-5-handoff) informed the Phase 5 integration and test plan. See the [results and remaining limits](PHASE5_QA.md).
 
-## Phase 6 planning
+## Remaining work after Phase 6
 
 - Keep the isolated browser and Java suites as regression gates. Extend coverage to additional browsers, assistive technology and physical devices.
 - Plan storage quotas and cleanup, private media delivery, growing order history pagination and reporting based on actual delivery timestamps.
-- Evaluate new agriculture-specific features separately. No payment, messaging, recommendation or mapping services were introduced in Phase 5.
+- Review sources before extending the crop calendar. Preserve opt-in location privacy and separate bulk agreements from orders. Phase 7 has not started.
 
 ## Before public release
 

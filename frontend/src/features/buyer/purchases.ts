@@ -17,8 +17,8 @@ export function makePrimary(id: number) {
   return api<Address>(addresses + '/' + id + '/default', 'PUT')
 }
 
-export function placeOrder(addressId: number, idempotencyKey: string) {
-  return api<Order>(orders, 'POST', { addressId, idempotencyKey })
+export function placeOrder(addressId: number, idempotencyKey: string, coupon?: string) {
+  return api<Order>(orders, 'POST', { addressId, idempotencyKey, coupon })
 }
 
 export function cancelOrder(id: string) {

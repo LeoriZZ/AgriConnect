@@ -13,14 +13,15 @@ import org.springframework.context.annotation.*;
 @Profile("dev & !prod")
 class ApiDocs {
     @Bean
-    OpenAPI marketplaceApi() {
+    OpenAPI marketplaceApi(@org.springframework.beans.factory.annotation.Value("${server.servlet.session.cookie.name}") String cookie) {
         var session = new SecurityScheme().type(SecurityScheme.Type.APIKEY)
-                .in(SecurityScheme.In.COOKIE).name("AGRISESSION");
+                .in(SecurityScheme.In.COOKIE).name(cookie);
         return new OpenAPI().components(new Components().addSecuritySchemes("session",session))
                 .info(new Info().title("AgriConnect · local API").version("v1").description(
                     "Use GET /api/v1/auth/csrf and copy token into X-CSRF-TOKEN for writes. "
                     + "Login sets an HttpOnly session cookie automatically. Refresh the token after login or logout. "
-                    + "Admin routes require ADMIN. See API_SPECIFICATION.md for farmer and customer routes."));
+                    + "Admin routes require ADMIN. Seasonal windows cover Karnataka only. Compare matching varieties in kg, 500 g, pieces or bunches. "
+                    + "Bulk agreements never reserve inventory. Discounts are validated at checkout. Campaign dates use Asia/Kolkata. See API_SPECIFICATION.md."));
     }
 
     @Bean

@@ -19,7 +19,9 @@ class AdminService {
     private final MarketQueries locks;
     private final Products products;
 
-    AdminService(AdminRepository admin, AccountStore accounts, Farmers farmers, MarketQueries locks, Products products) {
+    private final Inbox inbox;
+    AdminService(Inbox inbox,AdminRepository admin, AccountStore accounts, Farmers farmers, MarketQueries locks, Products products) {
+        this.inbox=inbox;
         this.admin = admin;
         this.accounts = accounts;
         this.farmers = farmers;
@@ -64,6 +66,7 @@ class AdminService {
         f.verificationReason = review.reason().strip();
         f.reviewedBy = Identity.current().id();
         f.reviewedAt = Instant.now();
+        inbox.send(id,"Farm verification · "+f.verificationStatus,"farmer/storefront");
         admin.audit(f.verificationStatus,"FARMER",id,f.verificationReason);
         return ProfileService.view(f);
     }
@@ -73,6 +76,7 @@ class AdminService {
         var p = products.findDetailedByIdAndArchivedFalse(id).orElseThrow(() -> missing("Product"));
         if (p.moderated == input.hidden()) throw conflict("Listing is already in this state.");
         p.moderated = input.hidden();
+        inbox.send(p.farmer.id,p.name+(p.moderated ? " was hidden" : " was restored"),"farmer/products");
         admin.audit(p.moderated ? "HIDE" : "RESTORE","PRODUCT",id,input.reason());
     }
 

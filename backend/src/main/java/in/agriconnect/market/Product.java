@@ -21,6 +21,7 @@ class Product extends RecordTime {
     Category category;
     String name;
     String description;
+    String crop, variety, growing, storage, expected, batch;
     BigDecimal price;
     @Enumerated(EnumType.STRING)
     Unit unit;
@@ -72,7 +73,7 @@ class Product extends RecordTime {
         return new ProductView(id, name, description, category.getSlug(), farmer.slug, price,
                 unit, harvestDate, inventory.availableQty, available(), archived, published, moderated, photos, reviewCount, averageRating,
                 isOwner() ? inventory.lowStockThreshold : null,
-                createdAt, updatedAt);
+                createdAt, updatedAt, crop,variety,growing,storage,expected,batch);
     }
 }
 

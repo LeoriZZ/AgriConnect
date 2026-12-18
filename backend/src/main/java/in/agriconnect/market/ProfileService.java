@@ -70,7 +70,7 @@ class ProfileService {
     static FarmView view(Farmer f) {
         return new FarmView(f.id,f.user.fullName,f.slug,f.farmName,f.description,f.location,f.city,
                 f.district,f.state,f.specialties,Contact.valueOf(f.contactPreference),
-                Verification.valueOf(f.verificationStatus),f.verificationReason);
+                Verification.valueOf(f.verificationStatus),f.verificationReason,f.publicName,f.latitude,f.longitude);
     }
 
     FarmView edit(FarmInput input) {
@@ -85,6 +85,10 @@ class ProfileService {
         f.city = input.city().strip();
         f.district = input.district().strip();
         f.state = input.state().strip();
+        if ((input.latitude()==null)!=(input.longitude()==null)) throw invalid("Supply both approximate coordinates.");
+        f.latitude = input.latitude()==null ? null : input.latitude().setScale(1,java.math.RoundingMode.HALF_UP);
+        f.longitude = input.longitude()==null ? null : input.longitude().setScale(1,java.math.RoundingMode.HALF_UP);
+        f.publicName = input.publicName();
         f.specialties = input.specialties().strip();
         f.contactPreference = input.contactPreference().name();
         // Resubmission always needs a fresh review. Existing orders remain accessible.

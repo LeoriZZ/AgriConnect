@@ -1,3 +1,4 @@
+import { api } from '../../services/api'
 import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, Check, CircleHelp, ShoppingBasket, Trash2 } from 'lucide-react'
 import { Dialog } from '../../components/Dialog'
@@ -57,16 +58,20 @@ export function Checkout({ review }: { review: boolean }) {
     return () => { live.current = false }
   }, [refresh, review])
 
+  const [applied,setApplied]=useState<{code:string;total:number;discount:number;signature:string}>()
+  const [checking,check]=useState(false)
+  const signature=JSON.stringify(cart)
+  const promo=applied?.signature===signature?applied:undefined
   const ready = cart?.items.every(line => line.purchasable)
-  const canPlace = ready && selected && !book.loading && !book.error && !busy && !submitting && !loading
+  const canPlace = !checking && (!applied || !!promo) && ready && selected && !book.loading && !book.error && !busy && !submitting && !loading
   async function submit() {
     if (!canPlace || !selected || !cart || placing.current) return
     placing.current = true
     setSubmitting(true)
     setProblem('')
     try {
-      intent.current = checkoutIntent(intent.current, cart, selected)
-      const order = await placeOrder(selected.id, intent.current.key)
+      intent.current = checkoutIntent(intent.current, cart, selected,promo?.code)
+      const order = await placeOrder(selected.id, intent.current.key,promo?.code)
       if (live.current) location.hash = 'confirmation/' + order.id
       void refresh()
     } catch (reason) {
@@ -114,7 +119,23 @@ export function Checkout({ review }: { review: boolean }) {
                 <strong>{money(line.subtotal)}</strong>
               </div>)}
             </div>
-            <div className="by-bar by-amount"><span>Order total</span><strong>{money(cart.total)}</strong></div>
+            {review && (applied ? <div className="field-offer">
+              {promo?<strong>{promo.code} · Saving {money(promo.discount)}</strong>:<p>Your cart changed. Remove and reapply this code.</p>}
+              <button className="field-link" disabled={submitting} onClick={()=>setApplied(undefined)}>Remove code</button>
+            </div>:<form className="field-coupon" onSubmit={async e=>{
+              e.preventDefault()
+              const code=String(new FormData(e.currentTarget).get('code')).trim().toUpperCase()
+              check(true)
+              setProblem('')
+              try {
+                const result=await api<{total:number;discount:number}>('/me/discount','POST',{code})
+                setApplied({...result,signature,code})
+              } catch(e) {setProblem(failureMessage(e))} finally {check(false)}
+            }}>
+              <input name="code" required maxLength={24} aria-label="Coupon code" placeholder="Coupon code"/>
+              <button className="btn secondary small" disabled={checking||submitting}>Apply</button>
+            </form>)}
+            <div className="by-bar by-amount"><span>Order total</span><strong>{money(promo?.total??cart.total)}</strong></div>
             {review ? <p className="by-demo"><CircleHelp size={18} />
               Demonstration order. Stock will be updated, but no payment will be taken.</p> : <Note />}
             {!ready && <p className="by-error" role="alert">Change or remove unavailable items in your cart.</p>}

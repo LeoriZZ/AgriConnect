@@ -3,6 +3,12 @@ export type Page<T> = { items: T[]; page: number; size: number; total: number }
 export type Unit = 'KG' | 'BUNCH' | 'PIECE'
 export type ProductImage = { storageKey: string; altText: string }
 export type Product = {
+  crop: string | null
+  variety: string | null
+  growing: string | null
+  storage: string | null
+  batch: string | null
+  expected: string | null
   averageRating: number | null
   reviewCount: number
   lowStockThreshold: number | null
@@ -24,6 +30,10 @@ export type Product = {
   updatedAt: string
 }
 export type Farm = {
+  publicName: string | null
+  latitude: number | null
+  longitude: number | null
+  categories: string[]
   slug: string
   farmName: string
   district: string
@@ -53,7 +63,10 @@ export type Order = {
   createdAt: string
   items: OrderItem[]
   total: number
+  discount: number
+  coupon: string | null
   activeTotal: number
   status: OrderStatus
   delivery: Delivery | null
 }
+export type Season = {crop:string; label:string; months:number[]; source:string; family:string}

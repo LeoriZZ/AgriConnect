@@ -1,6 +1,6 @@
-# Phase 5 frontend integration checklist
+# Phase 6 frontend integration checklist
 
-Run [the writable lab](README.md#writable-local-marketplace) and open [AgriConnect](http://127.0.0.1:5175/). The [Phase 5 report](PHASE5_QA.md) distinguishes source coverage from exercised workflows.
+Run [the writable lab](README.md#writable-local-marketplace) and open [AgriConnect](http://127.0.0.1:5175/). The [Phase 6 report](PHASE6_QA.md) distinguishes source coverage from exercised workflows.
 
 ## Page coverage
 
@@ -17,7 +17,7 @@ Run [the writable lab](README.md#writable-local-marketplace) and open [AgriConne
 
 ## Connected operations
 
-Paths are relative to `/api/v1`. The React app calls 60 of the 62 method and path pairs in the [API reference](API_SPECIFICATION.md). The count below measures source coverage. It does not represent the number of browser tests.
+Paths are relative to `/api/v1`. The React app calls 78 of the 80 method and path pairs in the [API reference](API_SPECIFICATION.md). The count below measures source coverage. It does not represent the number of browser tests.
 
 | Area and source | Operations | Count |
 | --- | --- | ---: |
@@ -33,6 +33,13 @@ Paths are relative to `/api/v1`. The React app calls 60 of the 62 method and pat
 | [Gallery](frontend/src/features/workspace/Uploads.tsx) and [photos](frontend/src/components/ProduceImage.tsx) | POST `/me/images`, GET `/media/{id}` | 2 |
 | [Reviews](frontend/src/features/catalog/Reviews.tsx) | GET `/products/{id}/reviews`, POST, PUT and DELETE `/me/reviews/{id}` | 4 |
 | [Moderation queues](frontend/src/features/workspace/Admin.tsx) | GET `/admin/products`, GET `/admin/reviews`, PUT `/admin/reviews/{id}/moderation` | 3 |
+| [Season and origin views](frontend/src/features/agriculture) | GET `/seasons`, `/harvest` and `/compare/{id}`. PUT `/admin/seasons/{crop}` | 4 |
+| [Farm discovery](frontend/src/features/agriculture/Discover.tsx) | GET `/me/favourites`. PUT and DELETE `/me/favourites/{slug}` | 3 |
+| [Bulk requests](frontend/src/features/agriculture/Trade.tsx) | GET and POST `/me/bulk`. PUT `/me/bulk/{id}/quote` and `/me/bulk/{id}/decision/{action}` | 4 |
+| [Promotions](frontend/src/features/agriculture/Trade.tsx) and checkout | GET and POST `/me/promotions`. PUT `/me/promotions/{code}`. POST `/me/discount` | 4 |
+| [Notifications](frontend/src/features/agriculture/Inbox.tsx) | GET and PUT `/me/notifications`. PUT `/me/notifications/{id}` | 3 |
+
+The public routes `#seasons` and `#compare/{id}` complement the existing directory and product pages. Saved farms appear under `#account/farms`. Buyers and growers use their respective `/bulk` pages. Growers and administrators manage promotions in `/promotions` and administrators edit the calendar under `#admin/seasons`. Each role has a `/notifications` page linked from the bell.
 
 Two API-only reads remain available to other clients. `GET /health` is a readiness probe. `GET /auth/me` returns a signed-in account, while the app uses `/auth/session` to restore the current visitor and `/me/profile` to edit their details.
 
@@ -40,7 +47,7 @@ Two API-only reads remain available to other clients. `GET /health` is a readine
 
 | Area | Current behavior | Remaining work |
 | --- | --- | --- |
-| Catalog | Categories come from the active database. Normal mode starts with four. The read-only and writable demo catalogs add herbs and spices and organic produce. The seasonal section uses actual harvest dates from a sample of available listings. | Provide broader seasonal discovery if the catalog grows. A category name does not certify a farming practice. |
+| Catalog | Categories come from the active database. Normal mode starts with four. The read-only and writable demo catalogs add herbs and spices and organic produce. The seasonal section selects in-stock listings matching the regional month. Individual harvest dates remain seller declarations. | Provide broader seasonal discovery if the catalog grows. A category name does not certify a farming practice. |
 | Farmers | The directory returns visible farms with up to three product samples each, 16 farms per page. | The client gathers all pages for filtering. Consider server-side filtering for a large directory. |
 | Media and reviews | Authenticated upload, ordered galleries and moderated verified reviews are connected. | Legacy listings may use local illustrations. Add storage cleanup and private CDN access before public release. |
 | Cart and checkout | Prices, line subtotals, totals, availability and order IDs come from Java. Cart responses include public metadata and use a neutral fallback for withdrawn products. Unchanged retries reuse the idempotency key while the review page remains open. | After an interrupted request or page reload check order history before placing a new order. Cart contents reserve no stock. |
