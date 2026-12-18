@@ -85,7 +85,7 @@ Explicit writable demo mode uses agri_lab. A first-run transaction converts only
 
 ## Planned extensions
 
-A timestamped delivery history would require a later migration. Keep applied migrations immutable.
+V8 records delivery instants. A complete timestamped log of every status change remains future work. Keep applied migrations immutable.
 
 ## V5 agricultural records
 

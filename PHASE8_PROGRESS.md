@@ -29,3 +29,7 @@ Pushed operations at `a77e847`. The hosted runner lost connectivity during check
 ## Cross-browser and container checks
 
 The backend CI passed. The [operations retry](https://github.com/LeoriZZ/AgriConnect/actions/runs/50376565994) passed the private HTTPS container and PostgreSQL restore job. Firefox 162 and WebKit 27.2 each passed five public routes at five widths. Reviewed 24 screenshots from the lab and isolated fixtures, including checkout, all workspaces and empty recovery forms. Adding a concurrent grower stock withdrawal versus checkout test to complement competing buyers and final-coupon tests.
+
+## Final local checkpoint
+
+The frontend milestone `a80c876` is on GitHub. All 74 backend tests passed including the added stock race. Together with 33 frontend tests and 15 Playwright tests the local total is 122. Both jobs for the operations milestone passed. The [QA report](PHASE8_QA.md) records slower browser paint, faster synthetic throughput, 24 screenshots, test scope and outstanding provider gates. Final synchronization requires a clean index, a secret scan, matching refs and successful regression and rehearsal jobs against the final commit. See [v2 workflow results](https://github.com/LeoriZZ/AgriConnect/actions/workflows/v2-ci.yml?query=branch%3Av2).

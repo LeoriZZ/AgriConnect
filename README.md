@@ -2,15 +2,26 @@
 
 AgriConnect connects Karnataka farms with households. Customers can discover growers, compare harvests and order from several farms in one checkout. Farmers manage their storefront, listings, inventory and deliveries. Administrators review farms, accounts and public listings.
 
-The Phase 7 interface uses React, TypeScript and Vite. The Java 21 Spring Boot API manages sessions, authorization, inventory, totals and order transactions in PostgreSQL. The [frontend integration checklist](FRONTEND_INTEGRATION.md) maps each page to the API and lists remaining work.
+![AgriConnect marketplace](docs/phase8/home-1440.jpg)
 
-See [Phase 7 QA and before/after gallery](PHASE7_QA.md), [production readiness](PRODUCTION_READINESS.md) and the [deployment and recovery plan](DEPLOYMENT.md). CI on `v2` runs tests only. Production deployment remains a separate decision.
+[Five-minute demo](DEMO_GUIDE.md) · [Screenshot gallery](PHASE8_QA.md#gallery) · [Architecture](ARCHITECTURE.md) · [Database diagram](DATABASE_DESIGN.md) · [API](API_SPECIFICATION.md) · [Recovery](BACKUP_RESTORE.md)
 
-Earlier results include [Phase 6 results and screenshots](PHASE6_QA.md), [Phase 5 tests](PHASE5_QA.md) and [Phase 4 gallery](PHASE4_QA.md).
+The Phase 8 interface uses React, TypeScript and Vite. The Java 21 Spring Boot API manages sessions, authorization, inventory, totals and order transactions in PostgreSQL. The [frontend integration checklist](FRONTEND_INTEGRATION.md) maps each page to the API and lists remaining work.
+
+See [Phase 8 QA](PHASE8_QA.md), [production readiness](PRODUCTION_READINESS.md) and the [deployment and recovery plan](DEPLOYMENT.md). CI on `v2` runs tests only. Production deployment remains a separate decision.
+
+Earlier results include [Phase 7 QA](PHASE7_QA.md), [Phase 6 results and screenshots](PHASE6_QA.md), [Phase 5 tests](PHASE5_QA.md) and [Phase 4 gallery](PHASE4_QA.md).
 
 **Local demonstration only.** Placing an order saves it and updates stock. AgriConnect does not collect payment or arrange physical delivery.
 
 The v2 branch contains the new application. The original mini project is in [legacy](legacy/README.md) on this branch and at the root of main. The two applications both default to port 8080. Run one at a time.
+
+## What to explore
+
+- Buyers can search for growers, compare like-for-like produce, request quotes, use promotions, check out across farms and review delivered products.
+- Farmers control harvest information, galleries, availability, sales, quotations and fulfilment. Administrators manage approvals, moderation, seasonal guidance and marketplace promotions.
+- Spring Security protects role boundaries and sessions. Production requires verified email and administrator MFA. Development uses a private local mailbox. See [identity controls](SECURITY.md).
+- Flyway manages eight PostgreSQL migrations. The Java services combine JPA with targeted SQL for stock locks, public product cards, paged history and delivery reports. See [Java OOP examples](DEMO_GUIDE.md#java-concepts-to-point-out).
 
 ## Writable local marketplace
 
@@ -153,6 +164,6 @@ Set-Location backend
 - Photos default to `../.local/uploads` relative to the backend process. Set `IMAGE_DIR` for another local directory. Keep the storage location persistent and outside the public frontend. The lab always uses its own local directory.
 - Optional server-side Cloudinary storage uses `IMAGE_STORAGE=cloudinary`, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` and `CLOUDINARY_API_SECRET` in the Java process environment. The browser never receives these settings. This adapter uses public image delivery with unguessable names, so use it only for images suitable for public delivery. See [security limitations](SECURITY.md#limitations-before-release).
 - The development API reads the root .env file. Environment variables take precedence. Flyway runs on startup, and Hibernate validates mappings. Missing database connectivity stops startup.
-- Production uses SPRING_PROFILES_ACTIVE=prod, JDBC_DATABASE_URL, POSTGRES_USER and POSTGRES_PASSWORD supplied by the hosting environment. Use a PostgreSQL JDBC URL with `sslmode=verify-full` and a trusted CA. See the [configuration constraints](DEPLOYMENT.md). SERVER_PORT defaults to 8080. PROD_ORIGINS is an optional comma-separated list for cross-origin clients. Private APIs require authenticated sessions. Use HTTPS and read SECURITY.md before considering deployment. Demo mode must be off. By default serve the UI and reverse proxy /api through the same public origin.
+- Production uses SPRING_PROFILES_ACTIVE=prod, JDBC_DATABASE_URL, POSTGRES_USER and POSTGRES_PASSWORD supplied by the hosting environment. Use a PostgreSQL JDBC URL with `sslmode=verify-full` and a trusted CA. See the [configuration constraints](DEPLOYMENT.md). SERVER_PORT defaults to 8080. PROD_ORIGINS must include a trusted HTTPS origin for mail links. Set the external MFA key and SMTP parameters per the [production template](ops/.env.example). Private APIs require authenticated sessions. Use HTTPS and read SECURITY.md before considering deployment. Demo mode must be off. By default serve the UI and reverse proxy /api through the same public origin.
 - The Vite production build uses /api/v1 on its own origin. For a separate host set VITE_API_BASE_URL before building, as illustrated in frontend/.env.example. Every VITE_ value is public. Keep secrets in backend configuration.
 - [Architecture](ARCHITECTURE.md) · [Database and ER diagram](DATABASE_DESIGN.md) · [API contract](API_SPECIFICATION.md) · [Design system](DESIGN_SYSTEM.md) · [Frontend integration](FRONTEND_INTEGRATION.md) · [Roadmap](ROADMAP.md)

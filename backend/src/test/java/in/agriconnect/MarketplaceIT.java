@@ -185,6 +185,31 @@ class MarketplaceIT extends ApiFixture {
         assertEquals(0,db.queryForObject("select count(*) from order_items where product_id=?",Integer.class,id));
     }
 
+    @Test void simultaneousStockWithdrawalAndCheckoutSerialize() throws Exception {
+        long id=create(FARM,"Withdrawn kilogram","25","1");
+        add(A,id,"1");
+        String input=checkout(A);
+        int before=get(A,ORDERS+"/page").get("total").asInt();
+        var gate=new CyclicBarrier(2);
+        try(var threads=Executors.newVirtualThreadPerTaskExecutor()) {
+            var buyer=threads.submit(()->{
+                gate.await(10,TimeUnit.SECONDS);
+                return request(A,"POST",ORDERS,input).statusCode();
+            });
+            var farmer=threads.submit(()->{
+                gate.await(10,TimeUnit.SECONDS);
+                stock(id,0);
+                return true;
+            });
+            int status=buyer.get(30,TimeUnit.SECONDS);
+            assertTrue(farmer.get(30,TimeUnit.SECONDS));
+            assertTrue(status==200 || status==409);
+            assertEquals(before+(status==200?1:0),get(A,ORDERS+"/page").get("total").asInt());
+            assertEquals(status==200?0:1,get(A,CART).get("items").size());
+            amount("0",product(id).get("availableQty"));
+        }
+    }
+
     @Test void concurrentBuyersCannotOversell() throws Exception {
         long id = create(FARM,"Last kilogram","25","1");
         add(A,id,"1");
