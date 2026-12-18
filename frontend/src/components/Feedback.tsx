@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import { CircleCheck, CircleAlert, X, RotateCcw } from 'lucide-react'
-import { AnimatePresence, motion } from 'motion/react'
 
 type Notice = { message: string; kind: 'success' | 'error' }
 const event = 'agri:toast'
@@ -20,11 +19,10 @@ export function Toasts() {
     return () => clearTimeout(timeout)
   }, [notice])
   return <output aria-live="polite" className="toast-host">
-    <AnimatePresence>{notice && <motion.span className={`site-toast ${notice.kind}`} key={notice.message}
-      initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 8 }}>
+    {notice && <span className={`site-toast ${notice.kind}`} key={notice.message}>
       {notice.kind === 'error' ? <CircleAlert /> : <CircleCheck />}{notice.message}
       <button className="icon-button" aria-label="Dismiss notification" onClick={() => setNotice(null)}><X size={18} /></button>
-    </motion.span>}</AnimatePresence>
+    </span>}
   </output>
 }
 export function Skeleton({ count = 1 }: {count?: number}) {

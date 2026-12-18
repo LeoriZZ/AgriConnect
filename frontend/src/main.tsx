@@ -1,6 +1,5 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { MotionConfig } from 'motion/react'
 import '@fontsource-variable/dm-sans'
 import '@fontsource/dm-serif-display/latin-400.css'
 import '@fontsource/dm-serif-display/latin-400-italic.css'
@@ -11,8 +10,6 @@ import { App } from './App'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <MotionConfig reducedMotion="user">
-      <AuthProvider><App /><Toasts /></AuthProvider>
-    </MotionConfig>
+    <AuthProvider><App /><Toasts /></AuthProvider>
   </StrictMode>
 )

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { memo, lazy, Suspense, useEffect, useState } from 'react'
 import { Leaf, ArrowRight } from 'lucide-react'
 import { HomePage, About } from './pages/HomePage'
 import { SiteLayout } from './layouts/SiteLayout'
@@ -28,7 +28,7 @@ function Message({ kind, next }: {kind:string; next?:string | undefined}) {
   </div>
 }
 
-function Page({hash}: {hash:string}) {
+const Page = memo(function Page({hash}: {hash:string}) {
   const {root,route,params} = parseRoute(hash)
   const roles = protectedRoles(route)
   if (route === 'home') return <HomePage />
@@ -42,7 +42,7 @@ function Page({hash}: {hash:string}) {
         <AccountSettings security={route === 'account/security'} />
       </div> : <Workspace route={route} />}
   </ProtectedRoute>
-}
+})
 
 export function App() {
   const environment = useApi<{lab:boolean;preview:boolean}>('/environment')
@@ -67,8 +67,9 @@ export function App() {
     document.title = (route === 'home' ? 'Local produce from Karnataka' : part.charAt(0).toUpperCase()+part.slice(1)) + ' | AgriConnect'
   }, [route])
   return <ShopProvider key={user?.id ?? 'guest'}>
-    {environment.data?.lab && <div className="lab-strip">Local demo · Fictional farms and products · No payments</div>}
-    {environment.data?.preview && <div className="lab-strip">Read-only preview · Fictional farms and products</div>}
+    <div className="lab-strip">{environment.data?.lab ? 'Local demo · Fictional farms and products · No payments'
+      : environment.data?.preview ? 'Read-only preview · Fictional farms and products'
+        : 'AgriConnect · Local produce from Karnataka'}</div>
     <SiteLayout route={route} query={params.get('q') || ''}>
       <Suspense fallback={<div className="wrap"><Skeleton count={4} /></div>}><Page key={route} hash={hash} /></Suspense>
     </SiteLayout>

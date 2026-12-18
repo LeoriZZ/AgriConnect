@@ -24,8 +24,8 @@ export function Seasons() {
     <div className="season-mast">
       <div><span className="overline"><CalendarDays size={18}/> Karnataka · Harvest guide</span>
         <h1>The seasonal calendar</h1>
-        <p>Explore typical harvest windows. Local weather and planting dates vary. Check each listing for actual stock.</p></div>
-      <img src="/hero.webp" alt=""/>
+        <p>Choose a month to see typical harvests. Local conditions vary, so check each listing for stock.</p></div>
+      <img src="/harvest-compact.webp" width="870" height="580" alt=""/>
     </div>
     <div className="field-card field-stack">
       <div className="field-row">
@@ -35,11 +35,11 @@ export function Seasons() {
           {[...new Set(all.filter(g=>g.months.length).map(g=>g.family))].map(f=><option key={f}>{f}</option>)}
         </select>
       </div>
-      <div className="month-strip">{months.map((m,i)=><button key={m} onClick={()=>choose(i+1)} aria-pressed={i+1===month}>
+      <fieldset className="month-strip" aria-label="Harvest month">{months.map((m,i)=><button key={m} aria-current={i+1===currentMonth()?'date':undefined} onClick={()=>choose(i+1)} aria-pressed={i+1===month}>
         {m}<span aria-hidden>{selection.filter(g=>g.months.includes(i+1)).map(g=><i key={g.crop}/>)}</span>
-      </button>)}</div>
+      </button>)}</fieldset>
       {groups.error ? <Failure error={groups.error} retry={groups.reload}/> : groups.loading ? <Skeleton/> : <>
-        <div className="crop-list"><strong>{months[month-1]} harvests</strong>
+        <div className="crop-list" aria-live="polite"><strong>{months[month-1]} harvests</strong>
           {now.map(g=><button key={g.crop} aria-pressed={crop===g.crop} onClick={()=>{setCrop(g.crop===crop?'':g.crop);setPage(0)}}>{g.label}</button>)}
           {!now.length && 'No recorded harvests for these filters.'}
         </div>

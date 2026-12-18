@@ -267,3 +267,10 @@ dialog.ag-filter-drawer {
 @media(prefers-reduced-motion: reduce) {
   dialog.ag-filter-drawer { animation: none; }
 }
+.ag-shop-bar output {min-height:1.5em}
+.ag-shop section > .site-skeleton {grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;padding:0}
+.ag-shop section > .site-skeleton span {aspect-ratio:.8;height:auto;border-radius:18px}
+.ag-filters fieldset label:has(:checked) {background:#f0f6eb;border-radius:8px}
+.ag-filters fieldset label {padding-inline:9px;transition:background-color .18s}
+.ag-title .ag-search:focus-within {border-color:var(--green);box-shadow:0 0 0 3px #246d411c}
+@media(max-width:760px){.ag-shop section > .site-skeleton{grid-template-columns:repeat(2,minmax(0,1fr))}.ag-filters fieldset label{min-height:44px}}

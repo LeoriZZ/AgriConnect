@@ -26,7 +26,9 @@ public class AuthController {
 
     @PostMapping("/auth/register")
     @ResponseStatus(HttpStatus.CREATED)
-    public UserView register(@Valid @RequestBody Register input) { return service.register(input); }
+    public UserView register(@Valid @RequestBody Register input, HttpServletRequest request) {
+        return service.register(input, request.getRemoteAddr());
+    }
 
     @PostMapping("/auth/login")
     public UserView login(@Valid @RequestBody Login input, HttpServletRequest request, HttpServletResponse response) {

@@ -32,8 +32,9 @@ class AccountService {
     }
 
     @Transactional
-    public UserView register(Register input) {
+    public UserView register(Register input, String ip) {
         if (mode.demo()) throw forbidden();
+        limits.registration(ip);
         Role role = Role.valueOf(input.role().name());
         String name = input.fullName().strip();
         long id = accounts.create(name,input.email(),input.phone(),hash(input.password(),input.confirmation()),role);

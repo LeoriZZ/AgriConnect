@@ -15,6 +15,8 @@ abstract class IsolatedDatabase {
 
     @DynamicPropertySource
     static void isolated(DynamicPropertyRegistry properties) {
+        properties.add("IMAGE_STORAGE", () -> "local");
+        properties.add("IMAGE_DIR", () -> "target/test-images/" + SCHEMA);
         properties.add("spring.flyway.schemas", () -> SCHEMA);
         properties.add("spring.datasource.hikari.connection-init-sql", () -> "set search_path to " + SCHEMA);
     }

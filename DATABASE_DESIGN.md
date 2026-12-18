@@ -103,3 +103,9 @@ A timestamped delivery history would require a later migration. Keep applied mig
 Products add an optional crop foreign key, variety, growing methods, storage advice, availability text and batch. A partial index covers public comparisons. The farmer profile adds a separate public name and paired numeric coordinates at one decimal. The lab marker tracks one-time [fixture tagging](backend/src/main/resources/demo/crops.sql).
 
 Orders with a coupon foreign key are the redemption ledger. A partial index supports counts. Cancellations preserve the original redemption. Each order stores its discount and each line stores a discount bounded by its gross subtotal. Previous orders default to zero discount. Quote expiry is derived at read and decision time.
+
+## V6 photo lifecycle
+
+[V6](backend/src/main/resources/db/migration/V6__media_lifecycle.sql) preserves all 23 tables. The new `uploaded_images.pending` flag defaults to false for existing rows. Pending rows cannot be attached or read. The `image_owner_age` index supports bounded owner-scoped scans. `gallery_storage_reference` supports the anti-join across all gallery states. A gallery storage key can also represent bundled artwork, so the ownership lock and reference check apply at the service boundary. Other database writers must follow the same protocol.
+
+Eligibility uses the **original upload time**. After 24 hours an unattached key becomes eligible immediately upon removal from its last saved listing. No job runs automatically. Bytes and the database cannot commit atomically. A retry completes cleanup after an interrupted deletion. Keep the configured provider and its dedicated directory or cloud account stable across restarts.

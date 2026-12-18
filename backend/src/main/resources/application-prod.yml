@@ -3,3 +3,17 @@ spring:
     url: ${JDBC_DATABASE_URL}
 app:
   origins: ${PROD_ORIGINS:}
+logging:
+  structured:
+    format:
+      console: ecs
+  level:
+    org.hibernate.orm.connections.pooling: WARN
+    org.hibernate.orm.jdbc.error: OFF
+    org.hibernate.engine.jdbc.spi.SqlExceptionHelper: OFF
+server:
+  shutdown: graceful
+  compression:
+    enabled: true
+    mime-types: application/json
+    min-response-size: 2KB

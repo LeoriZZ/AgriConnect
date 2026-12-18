@@ -12,7 +12,7 @@ type Feed={unread:number;total:number;items:{id:number;seen:boolean;route:string
 
 export function InboxLink({route}:{route:string}) {
   const {user}=useAuth()
-  const {data,reload}=useApi<Feed>(user?path:null)
+  const {data,reload}=useApi<Feed>(user?path+'?countsOnly=true':null)
   useEffect(()=>{
     window.addEventListener('inbox-update',reload)
     window.addEventListener('focus',reload)

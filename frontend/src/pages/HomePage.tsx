@@ -1,5 +1,5 @@
 import { ArrowRight, Sprout, Tractor, MapPinned, HandCoins, PackageCheck, ShoppingBasket, Route, Store, type LucideIcon } from 'lucide-react'
-import { motion } from 'motion/react'
+import { currentMonth, months } from '../features/agriculture/guide'
 import { useState } from 'react'
 import { CategoryPhoto } from '../components/ProduceImage'
 import { Skeleton, Failure } from '../components/Feedback'
@@ -12,10 +12,10 @@ import type { Category, Page, Product } from '../types/api'
 import './home.css'
 
 const values: [LucideIcon, string, string][] = [
-  [Tractor, 'Direct from farms', 'Buy straight from growers'],
-  [Sprout, 'Harvest dates', 'Know when it was picked'],
+  [Tractor, 'Direct from farms', 'Meet the growers'],
+  [Sprout, 'Harvest dates', 'See when it was picked'],
   [HandCoins, 'Farmer pricing', 'Pay the listed price'],
-  [MapPinned, 'Local roots', 'Discover Karnataka farms'],
+  [MapPinned, 'Local roots', 'Grown in Karnataka'],
 ]
 function FarmSeal() {
   return <svg className="farm-seal" viewBox="0 0 130 130" aria-hidden>
@@ -32,10 +32,10 @@ function FarmSeal() {
 function Hero() {
   return <>
     <section className="harvest-hero" aria-labelledby="headline">
-      <div className="harvest-art"><img src="/hero.webp" fetchPriority="high" width="1536" height="1024"
+      <div className="harvest-art"><img src="/hero.webp" srcSet="/hero-compact.webp 780w, /hero.webp 1536w" sizes="(max-width:760px) 100vw, 58vw" fetchPriority="high" width="1536" height="1024"
         alt="Basket of vine tomatoes, greens and carrots with fresh pomegranate and onions" /></div>
       <div className="wrap hero-inner">
-        <motion.div className="hero-copy" initial={{ opacity: 0.7, y: 9 }} animate={{opacity:1,y:0}} transition={{duration:.45}}>
+        <div className="hero-copy">
           <p className="overline"><Sprout size={19} strokeWidth={2} />Karnataka’s farm marketplace</p>
           <h1 id="headline">From our farms,<br/><em>to your doorstep.</em></h1>
           <p className="hero-description">Shop fresh, seasonal produce directly from local farmers across Karnataka.</p>
@@ -43,7 +43,7 @@ function Hero() {
             <a className="btn" href="#shop">Shop produce <ArrowRight size={20} /></a>
             <a className="btn secondary" href="#farmers"><Tractor size={20} />Explore farmers</a>
           </div>
-        </motion.div>
+        </div>
         <FarmSeal />
       </div>
     </section>
@@ -74,11 +74,12 @@ function Categories() {
 }
 
 function Highlights() {
-  const {data,loading,error,reload} = useApi<Page<Product>>('/products?size=24&available=true')
+  const {data,loading,error,reload} = useApi<Page<Product>>('/products?size=4&available=true')
   const {farms,loading:pending,error:issue,reload:retry} = useFarms()
   const products = data?.items ?? []
-  const [month] = useState(()=>new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Kolkata',month:'numeric'}).format(new Date()))
-  const seasonal = useApi<Product[]>('/harvest?month='+month).data?.filter(p=>p.available).slice(0,4) ?? []
+  const [month] = useState(currentMonth)
+  const harvest = useApi<Product[]>('/harvest?size=4&month='+month)
+  const seasonal = harvest.data?.filter(p=>p.available).slice(0,4) ?? []
   return <>
     <section className="wrap harvest-row">
       <SectionTitle title="Featured produce" url="#shop?available=true" label="Visit marketplace" />
@@ -88,8 +89,9 @@ function Highlights() {
         </div> : <div className="harvest-empty"><ShoppingBasket size={32}/><div><h3>Waiting for the next harvest</h3>
           <p>Available produce will appear here as farmers publish their listings.</p></div></div>}
     </section>
+    {harvest.error && <div className="wrap"><Failure error={harvest.error} retry={harvest.reload} /></div>}
     {seasonal.length > 0 && <section className="seasonal"><div className="wrap">
-      <p className="overline"><Sprout size={18} />Seasonal selection</p>
+      <p className="overline"><Sprout size={18} />{months[month-1]} · Seasonal selection</p>
       <SectionTitle title="In season in Karnataka" url="#seasons" label="Harvest calendar" />
       <div className="highlight-grid">{seasonal.map(product => <ProductCard key={product.id} product={product} />)}</div>
     </div></section>}
@@ -106,7 +108,7 @@ export function About({ embedded = false }: { embedded?: boolean }) {
   const {user} = useAuth()
   const Title = embedded ? 'h2' : 'h1'
   return <section className="farm-story wrap">
-    <img src="/harvest.webp" loading="lazy" width="1536" height="1024" alt="Illustration of a grower standing among vegetable rows with a crate of tomatoes" />
+    <img src="/harvest-compact.webp" loading="lazy" width="1536" height="1024" alt="Illustration of a grower standing among vegetable rows with a crate of tomatoes" />
     <div>
       <span className="overline"><Sprout size={18} />How it works</span>
       <Title>Follow your food <em>from farm to door.</em></Title>

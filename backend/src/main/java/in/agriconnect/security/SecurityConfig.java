@@ -44,6 +44,8 @@ public class SecurityConfig {
     SecurityFilterChain apiSecurity(HttpSecurity http, WebProperties properties, RuntimeMode mode,
             @org.springframework.beans.factory.annotation.Value("${server.servlet.session.cookie.name}") String cookieName,
             HttpSessionSecurityContextRepository sessions, AccountStore accounts) throws Exception {
+        if (!mode.development() && properties.origins().stream().anyMatch(o -> !o.startsWith("https://")))
+            throw new IllegalStateException("Production origins require HTTPS.");
         var cors = new CorsConfiguration();
         cors.setAllowedOrigins(properties.origins());
         cors.setAllowCredentials(true);
@@ -74,7 +76,7 @@ public class SecurityConfig {
                 .requestMatchers("/api/v1/me/promotions/**").hasAnyRole("FARMER","ADMIN")
                 .requestMatchers("/api/v1/me/bulk/**").hasAnyRole("FARMER","CUSTOMER")
                 .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
-                .requestMatchers("/api/v1/me/images","/api/v1/me/farm","/api/v1/me/products/**","/api/v1/me/sales",
+                .requestMatchers("/api/v1/me/images/**","/api/v1/me/farm","/api/v1/me/products/**","/api/v1/me/sales",
                         "/api/v1/me/inventory/**","/api/v1/me/received-orders/**").hasRole("FARMER")
                 .requestMatchers("/api/v1/me/favourites/**","/api/v1/me/discount","/api/v1/me/reviews/**","/api/v1/me/cart/**","/api/v1/me/orders/**","/api/v1/me/wishlist/**",
                         "/api/v1/me/addresses/**").hasRole("CUSTOMER")

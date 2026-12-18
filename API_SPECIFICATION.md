@@ -2,7 +2,7 @@
 
 Default local base `http://127.0.0.1:8080/api/v1`. JSON bodies use Content-Type application/json. All amounts are INR. All requests use the methods below. GET and DELETE take no body. State-changing methods with no input also take no body.
 
-The writable lab base is `http://127.0.0.1:8182/api/v1`. The OpenAPI description includes 80 operations. The browser uses 78. GET `/health` and GET `/auth/me` are intentionally available to other clients.
+The writable lab base is `http://127.0.0.1:8182/api/v1`. The OpenAPI description includes 81 operations. The browser uses 79. GET `/health` and GET `/auth/me` are intentionally available to other clients.
 
 ## Access and session lifecycle
 
@@ -165,6 +165,7 @@ Names and descriptions are required, with limits of 120 and 1500 characters. Use
 | --- | --- | --- |
 | GET | /environment | Public. Returns lab and preview booleans. |
 | GET | /farmers | Public. Zero-based page, 16 entries per page, each with farm and samples. Only approved, enabled farms with visible listings qualify. |
+| DELETE | /me/images/detached | Farmer and CSRF. Preview defaults to true and returns eligible count for one batch. Explicit `?preview=false` checks again and returns removed count. Maximum five, uploaded over 24 hours ago, owned and absent from every saved gallery. Storage interruption returns 409. Retry after restoring storage. |
 | POST | /me/images | Farmer. CSRF-protected multipart/form-data, one file part named `file`. Returns 200 with `storageKey`. Accepts decodable JPEG, PNG and WebP up to 5 MiB and 16 MP, neither side above 8000 pixels. |
 | GET | /media/{id} | UUID portion of a returned upload key. JPEG bytes for a public listing, its owner or an administrator inspecting a hidden listing. Otherwise 404. |
 | GET | /admin/products | Administrator. Paged hidden non-archived products using the product search fields. Restore using the existing moderation PUT. |
@@ -184,7 +185,7 @@ All paths use `/api/v1`. GET requests return 200. These new writes return 204 ex
 | Method | Path | Contract |
 | --- | --- | --- |
 | GET | /seasons | Public crop, label, family, Karnataka months and reference. Empty months mean no calendar entry. |
-| GET | /harvest | Public. Required month 1–12, optional family, crop and zero-based page. Up to 12 matching listings, in-stock first. |
+| GET | /harvest | Public. Required month 1–12, optional family, crop, zero-based page and size (1–12, default 12). Up to 12 matching listings, in-stock first. |
 | GET | /compare/{id} | Public matching crop, variety and selling unit. Optional grams=500 for KG only. Default 1000 retains base prices. Missing grouping returns an empty array. |
 | PUT | /admin/seasons/{crop} | Administrator sends months (set of 1–12) and source (1–180 characters). An empty set clears guidance. |
 | GET | /me/favourites | Customer’s visible followed farm slugs. |
@@ -196,7 +197,7 @@ All paths use `/api/v1`. GET requests return 200. These new writes return 204 ex
 | GET, POST | /me/promotions | Farmer’s own campaigns or administrator’s marketplace campaigns. Create with code, kind (FIXED or PERCENT), amount, minimum, optional cap, starts, ends and quota (1–1,000,000). |
 | PUT | /me/promotions/{code} | Creator scope only. Required boolean query parameter active. |
 | POST | /me/discount | Customer sends code only for a preview. Returns discount and total. No usage is consumed. |
-| GET | /me/notifications | Signed-in account. Zero-based page, 10 messages, unread count and total. |
+| GET | /me/notifications | Signed-in account. Zero-based page, 10 messages, unread count and total. `countsOnly=true` returns an empty items array and both counts. |
 | PUT | /me/notifications/{id} | Mark one owned message as read. |
 | PUT | /me/notifications | Mark all owned messages as read. |
 

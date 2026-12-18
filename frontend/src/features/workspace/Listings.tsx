@@ -12,6 +12,51 @@ import type { Alert, Farm } from './types'
 import { publication } from './actions'
 import { Badge, Empty, Head, Pager, ProductCell, SearchBox, useAction } from './ui'
 
+function PhotoCleanup() {
+  const [busy,setBusy] = useState(false)
+  const [count,setCount] = useState(0)
+  const [message,setMessage] = useState('')
+  const [error,setError] = useState('')
+  async function check(preview:boolean) {
+    if (busy) return
+    setError('')
+    setMessage('')
+    setBusy(true)
+    try {
+      if (preview) {
+        const {eligible}=await api<{eligible:number}>('/me/images/detached','DELETE')
+        setCount(eligible)
+        if (!eligible) setMessage('No unused photos are eligible.')
+      } else {
+        const {removed}=await api<{removed:number}>('/me/images/detached?preview=false','DELETE')
+        setCount(0)
+        setMessage(removed+' unused '+(removed===1?'photo':'photos')+' removed. Check again for more.')
+      }
+    } catch(e) {
+      setCount(0)
+      setError(e instanceof Error ? e.message : 'Unable to check unused photos.')
+    } finally { setBusy(false) }
+  }
+  return <details className="ws-review ws-card">
+    <summary>Unused photos</summary>
+    <div className="ws-stack">
+      <p>Check uploads older than 24 hours. Photos on any saved listing, including drafts and archives, are protected.</p>
+      <div className="ws-actions"><button className="ws-btn" disabled={busy} onClick={()=>void check(true)}>Check unused photos</button>
+        <output>{message}</output></div>
+      {error && <p role="alert">{error}</p>}
+    </div>
+    {count>0 && <Dialog title="Remove unused photos?" onClose={()=>{if (!busy) setCount(0)}}>
+      <div className="ws-stack">
+        <p>Eligible in this batch · {count}. This permanently removes up to five eligible photos, including unused uploads in unsaved edits. Save open edits before continuing.</p>
+        <div className="ws-actions">
+          <button className="ws-btn" disabled={busy} onClick={()=>setCount(0)}>Cancel</button>
+          <button className="ws-btn ws-danger" disabled={busy} onClick={()=>void check(false)}>{busy?'Removing…':'Remove unused photos'}</button>
+        </div>
+      </div>
+    </Dialog>}
+  </details>
+}
+
 function StockFields({ measure, quantity, threshold }: {
   measure: Unit; quantity?: number; threshold?: number | undefined
 }) {
@@ -233,6 +278,7 @@ export function Listings({ inventory, farm }: { inventory: boolean; farm: Farm }
           <Pager {...data} set={setPage} />
         </>}
     </section>
+    {!inventory && <PhotoCleanup />}
     {edit && <ProductDialog edit={edit} farm={farm} alerts={alerts.data || []} close={() => setEdit(undefined)} done={reset} />}
   </>
 }

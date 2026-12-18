@@ -42,6 +42,18 @@ class AccountIT extends IsolatedDatabase {
         }
     }
 
+    @Test void registrationWindowIsIndependentOfLoginAndIgnoresSpoofedForwardingHeaders() throws Exception {
+        var mvc = org.springframework.test.web.servlet.setup.MockMvcBuilders.webAppContextSetup(context)
+                .apply(springSecurity()).build();
+        String input = body("email",email(),"password",secret(),"confirmation",secret(),"fullName","Test Person","role","CUSTOMER");
+        for (int i=0; i<31; i++) {
+            mvc.perform(post("/api/v1/auth/register").with(csrf().asHeader())
+                .with(req -> {req.setRemoteAddr("192.0.2.3");return req;})
+                .header("X-Forwarded-For","192.0.2."+i).contentType("application/json").content(input))
+                .andExpect(status().is(i==30 ? 429 : 400));
+        }
+    }
+
     private String email() { return UUID.randomUUID() + "@test.invalid"; }
     private String secret() { return UUID.randomUUID().toString(); }
     private String body(Object... entries) {

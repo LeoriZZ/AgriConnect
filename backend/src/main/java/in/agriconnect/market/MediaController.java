@@ -19,6 +19,11 @@ public class MediaController {
         return Map.of("storageKey",media.save(actor.farmer().id,file));
     }
 
+    @DeleteMapping("/me/images/detached")
+    public Map<String,Integer> clean(@RequestParam(defaultValue="true") boolean preview) {
+        return Map.of(preview ? "eligible" : "removed",media.clean(actor.farmer().id,preview));
+    }
+
     @GetMapping(value="/media/{id}",produces="image/jpeg")
     public byte[] read(@PathVariable UUID id) { return media.read(id); }
 }

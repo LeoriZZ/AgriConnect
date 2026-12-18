@@ -16,8 +16,8 @@ const categories = ['vegetables', 'fruits', 'grains', 'pulses', 'herbs-spices', 
 
 export function CategoryPhoto({ slug }: { slug: string }) {
   const n = categories.indexOf(slug)
-  return <span aria-hidden className="category-photo" style={n < 0 ? { backgroundImage: 'url(/fields.webp)' } : {
-    backgroundImage: 'url(/category.webp)', backgroundSize: '300% 200%',
+  return <span aria-hidden className="category-photo" style={n < 0 ? { backgroundImage: 'url(/fields-compact.webp)' } : {
+    backgroundImage: 'url(/category-compact.webp)', backgroundSize: '300% 200%',
     backgroundPosition: `${n % 3 * 50}% ${Math.floor(n / 3) * 100}%`,
   }} />
 }

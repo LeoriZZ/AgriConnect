@@ -1,4 +1,4 @@
-# Phase 6 frontend integration checklist
+# Phase 7 frontend integration checklist
 
 Run [the writable lab](README.md#writable-local-marketplace) and open [AgriConnect](http://127.0.0.1:5175/). The [Phase 6 report](PHASE6_QA.md) distinguishes source coverage from exercised workflows.
 
@@ -17,7 +17,7 @@ Run [the writable lab](README.md#writable-local-marketplace) and open [AgriConne
 
 ## Connected operations
 
-Paths are relative to `/api/v1`. The React app calls 78 of the 80 method and path pairs in the [API reference](API_SPECIFICATION.md). The count below measures source coverage. It does not represent the number of browser tests.
+Paths are relative to `/api/v1`. The React app calls 79 of the 81 method and path pairs in the [API reference](API_SPECIFICATION.md). The count below measures source coverage. It does not represent the number of browser tests.
 
 | Area and source | Operations | Count |
 | --- | --- | ---: |
@@ -30,7 +30,7 @@ Paths are relative to `/api/v1`. The React app calls 78 of the 80 method and pat
 | [Farmer overview](frontend/src/features/workspace/Farmer.tsx), [inventory](frontend/src/features/workspace/Listings.tsx) and [fulfilment](frontend/src/features/workspace/Orders.tsx) | GET `/me/inventory`, `/me/inventory/low`, `/me/sales` and `/me/received-orders`. PUT `/me/received-orders/{id}/status` | 5 |
 | [Administration](frontend/src/features/workspace/Admin.tsx) | GET `/admin/metrics`, `/admin/users` and `/admin/farmers`. PUT `/admin/users/{id}/status`, `/admin/farmers/{id}/verification` and `/admin/products/{id}/moderation` | 6 |
 | [Environment banner](frontend/src/App.tsx) and [directory](frontend/src/features/catalog/useFarms.ts) | GET `/environment` and `/farmers` | 2 |
-| [Gallery](frontend/src/features/workspace/Uploads.tsx) and [photos](frontend/src/components/ProduceImage.tsx) | POST `/me/images`, GET `/media/{id}` | 2 |
+| [Gallery](frontend/src/features/workspace/Uploads.tsx) and [photos](frontend/src/components/ProduceImage.tsx) | POST `/me/images`, GET `/media/{id}`, DELETE `/me/images/detached` through Products → Unused photos | 3 |
 | [Reviews](frontend/src/features/catalog/Reviews.tsx) | GET `/products/{id}/reviews`, POST, PUT and DELETE `/me/reviews/{id}` | 4 |
 | [Moderation queues](frontend/src/features/workspace/Admin.tsx) | GET `/admin/products`, GET `/admin/reviews`, PUT `/admin/reviews/{id}/moderation` | 3 |
 | [Season and origin views](frontend/src/features/agriculture) | GET `/seasons`, `/harvest` and `/compare/{id}`. PUT `/admin/seasons/{crop}` | 4 |
@@ -49,7 +49,7 @@ Two API-only reads remain available to other clients. `GET /health` is a readine
 | --- | --- | --- |
 | Catalog | Categories come from the active database. Normal mode starts with four. The read-only and writable demo catalogs add herbs and spices and organic produce. The seasonal section selects in-stock listings matching the regional month. Individual harvest dates remain seller declarations. | Provide broader seasonal discovery if the catalog grows. A category name does not certify a farming practice. |
 | Farmers | The directory returns visible farms with up to three product samples each, 16 farms per page. | The client gathers all pages for filtering. Consider server-side filtering for a large directory. |
-| Media and reviews | Authenticated upload, ordered galleries and moderated verified reviews are connected. | Legacy listings may use local illustrations. Add storage cleanup and private CDN access before public release. |
+| Media and reviews | Authenticated upload, ordered galleries and moderated verified reviews are connected. | Legacy listings may use local illustrations. Manual cleanup protects saved references. Verify private CDN access before public release. |
 | Cart and checkout | Prices, line subtotals, totals, availability and order IDs come from Java. Cart responses include public metadata and use a neutral fallback for withdrawn products. Unchanged retries reuse the idempotency key while the review page remains open. | After an interrupted request or page reload check order history before placing a new order. Cart contents reserve no stock. |
 | Tracking and reports | Timelines show the current status by farm. Farmers receive only their own items and no buyer address. Sales charts group delivered orders by original order date in India. | A timestamped fulfilment history, live tracking, delivery logistics and payments require separate integrations. |
 | Inventory | Seller responses include the private threshold for every listing. Refresh stock to reconcile new orders. | No push notifications. |

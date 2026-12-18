@@ -13,7 +13,7 @@ flowchart LR
         Services --> Repos[Spring Data JPA repositories]
         Services --> SQL[MarketQueries via JdbcClient]
         Repos --> Hibernate[Hibernate]
-        Flyway[Flyway V1 through V4]
+        Flyway[Flyway V1 through V6]
     end
     SQL --> DB[(PostgreSQL)]
     Hibernate --> DB
@@ -139,3 +139,11 @@ The [agriculture UI](frontend/src/features/agriculture) shares the existing sess
 [Promotions](backend/src/main/java/in/agriconnect/market/Promotions.java) calculates a cart preview and recalculates during checkout. The order service locks the buyer, products and inventory before locking the promotion. A separate statement counts committed uses after acquiring the lock. Only eligible lines share the savings. Allocation uses remaining eligible subtotal and remaining discount at each step, preserving the total to the paisa. Seller and administrator revenue uses delivered line amounts after allocation.
 
 [Inbox](backend/src/main/java/in/agriconnect/market/Inbox.java) writes alerts in the originating transaction. The UI refreshes the unread count on navigation, focus and relevant actions.
+
+## Phase 7 runtime boundaries
+
+The React entry uses local fonts and CSS keyframes. Home asks for four available listings and four seasonal matches. The header requests counts only. The chart library loads behind React Suspense on farmer overview or analytics. Product cards retain one shared directory request per page of farms. A fixed-height environment strip keeps the main navigation in place while session and environment reads finish.
+
+[ProductionDatabase](backend/src/main/java/in/agriconnect/config/ProductionDatabase.java) checks the effective production datasource URL before Hibernate or Flyway connects. The [production profile](backend/src/main/resources/application-prod.yml) enables ECS console logs, compression above 2 KB for JSON and graceful shutdown. Hikari starts with one idle connection, a default maximum of ten and a three-second acquisition timeout.
+
+[MediaService](backend/src/main/java/in/agriconnect/market/MediaService.java) records a pending upload before storage I/O. Successful writes make it attachable. The listing transaction locks its ownership row for share. Cleanup claims eligible rows under an exclusive lock, checks references in a fresh statement, then commits the pending state before deleting bytes. A failed external delete leaves a retryable, inaccessible key. See [V6](DATABASE_DESIGN.md#v6-photo-lifecycle).

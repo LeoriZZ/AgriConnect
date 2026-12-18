@@ -2,12 +2,14 @@ import { useState } from 'react'
 import {
   BarChart, Bar, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from 'recharts'
-import { ChartNoAxesCombined, CircleDollarSign, Package, ShoppingBag } from 'lucide-react'
+import { ChartNoAxesCombined, IndianRupee, Package, ShoppingBag } from 'lucide-react'
 import type { Order } from '../../types/api'
 import { money } from '../../utils/format'
 import type { Sales } from './types'
 import { CardTitle, Empty, Head, Metric } from './ui'
 import { bestSellers, series } from './reports'
+
+const axis = new Intl.NumberFormat('en-IN', {notation:'compact'})
 
 export function SalesChart({ orders, revenue = false }: { orders: Order[]; revenue?: boolean }) {
   const [daily, setDaily] = useState(!revenue)
@@ -35,14 +37,14 @@ export function SalesChart({ orders, revenue = false }: { orders: Order[]; reven
         {revenue ? <span>By original order date · INR</span> :
           <><span>Delivered</span><span>Open</span><span>Cancelled</span></>}
       </div>
-      <div className="ws-chart">
+      <figure className="ws-chart" aria-label={title + (daily ? " · last seven days" : " · last six months")}>
         <ResponsiveContainer width="100%" height="100%" minWidth={0} initialDimension={{ width: 360, height: 218 }}>
           <BarChart data={rows} margin={{ left: 0, right: 4, top: 10, bottom: 0 }} accessibilityLayer>
             <CartesianGrid stroke="#e4e9e4" strokeDasharray="3 3" vertical={false} />
-            <XAxis dataKey="period" axisLine={false} tickLine={false} tick={{ fill: '#516358', fontSize: 11 }} />
+            <XAxis dataKey="period" axisLine={false} tickLine={false} tick={{ fill: '#516358', fontSize: 12 }} />
             <YAxis width={revenue ? 54 : 30} axisLine={false} tickLine={false} allowDecimals={revenue}
               tick={{ fill: '#516358', fontSize: 11 }}
-              tickFormatter={value => new Intl.NumberFormat('en-IN', { notation: 'compact' }).format(value)} />
+              tickFormatter={value => axis.format(value)} />
             <Tooltip itemStyle={{ color: '#103e2c' }} cursor={{ fill: '#f5f8f0' }} contentStyle={{ border: 'none', borderRadius: 12, boxShadow: '0 5px 24px #0d321f22' }}
               formatter={value => revenue ? money(Number(value)) : String(value)} />
             {revenue ? <Bar dataKey="Revenue" fill="#268451" radius={[6,6,0,0]} maxBarSize={56} isAnimationActive={!reduced} animationDuration={350} /> :
@@ -53,7 +55,7 @@ export function SalesChart({ orders, revenue = false }: { orders: Order[]; reven
               </>}
           </BarChart>
         </ResponsiveContainer>
-      </div>
+      </figure>
       <div className="sr-only">
         {rows.map(r => <p key={r.id}>{r.period} · {revenue ? money(r.Revenue) :
           r.Delivered + ' delivered, ' + r.Open + ' open, ' + r.Cancelled + ' cancelled'}</p>)}
@@ -67,7 +69,7 @@ export function Analytics({ sales, orders }: { sales: Sales; orders: Order[] }) 
   return <>
     <Head title="Analytics" sub="Lifetime totals for items delivered by your farm." />
     <div className="ws-metrics ws-three">
-      <Metric icon={CircleDollarSign} value={money(sales.revenue)} label="Revenue" sub="Delivered sales" accent />
+      <Metric icon={IndianRupee} value={money(sales.revenue)} label="Revenue" sub="Delivered sales" accent />
       <Metric icon={ShoppingBag} value={sales.deliveredOrders} label="Delivered orders" sub="Distinct orders" />
       <Metric icon={Package} value={sales.deliveredLines} label="Items sold" sub="Delivered order lines" />
     </div>

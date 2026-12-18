@@ -1,7 +1,6 @@
 import { InboxLink } from '../features/agriculture/Inbox'
 import { useState, type ReactNode } from 'react'
 import { Heart, Menu, Search, ShoppingBasket, MapPin, ArrowUpRight, LayoutDashboard } from 'lucide-react'
-import { motion } from 'motion/react'
 import { Brand } from '../components/Brand'
 import { Dialog } from '../components/Dialog'
 import { AccountMenu } from '../features/auth/AccountMenu'
@@ -30,10 +29,11 @@ function Header({route,query}: {route:string;query:string}) {
   const canShop = !user || user.role === 'CUSTOMER'
   const count = cart?.items.length ?? 0
   const page = route.split('/')[0]
-  const active = page === 'product' ? 'shop' : page === 'farm' ? 'farmers' : page
+  const active = page === 'product' || page === 'compare' ? 'shop' : page === 'farm' ? 'farmers' : page
   const navigation = <nav aria-label="Main">
     {pages.map(([hash, label]) =>
       <a href={'#' + hash} key={hash} onClick={() => setMobile(false)} aria-current={active === hash ? 'page' : undefined}>{label}</a>)}
+    {canShop && <a className="mobile-dashboard" href="#account/wishlist" onClick={() => setMobile(false)}><Heart size={17} /> Wishlist</a>}
     {user && <a className="mobile-dashboard" onClick={() => setMobile(false)} href={'#' + dashboard(user.role)}>Dashboard</a>}
   </nav>
   return <header className="site-header">
@@ -53,7 +53,7 @@ function Header({route,query}: {route:string;query:string}) {
           </a>
           <button className="site-cart" onClick={openCart}>
             <ShoppingBasket size={21} /><span className="cart-name">Cart</span>{' '}
-            <motion.b key={count} initial={{scale:.78}} animate={{scale:1}}>{count}</motion.b>{' '}
+            <b key={count}>{count}</b>{' '}
             <i className="sr-only">{count===1?'item':'items'}</i>
           </button>
         </> : <a className="site-cart" href={'#' + dashboard(user.role)} aria-label="Dashboard"><LayoutDashboard size={18} /><span>Dashboard</span></a>}

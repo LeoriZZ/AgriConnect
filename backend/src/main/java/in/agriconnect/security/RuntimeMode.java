@@ -19,6 +19,13 @@ public class RuntimeMode {
         String schema = env.getProperty("DEV_SCHEMA", "");
         if (lab != schema.matches("agri_lab|it_lab_[0-9a-f]{32}") || lab && (!dev || demo))
             throw new IllegalStateException("Writable samples require an isolated loopback lab.");
+        if (!dev && (!schema.isBlank() || env.containsProperty("LAB_ADMIN")
+                || !env.getProperty("server.servlet.session.cookie.http-only", Boolean.class, true)
+                || !"lax".equalsIgnoreCase(env.getProperty("server.servlet.session.cookie.same-site","lax"))
+                || env.getProperty("springdoc.api-docs.enabled", Boolean.class, false)
+                || env.getProperty("springdoc.swagger-ui.enabled", Boolean.class, false))) {
+            throw new IllegalStateException("Unsafe production credentials, schema, session or documentation configuration.");
+        }
         boolean demoSchema = "agri_demo".equalsIgnoreCase(env.getProperty("DEV_SCHEMA"));
         if (demoSchema && !demo || !dev && (demo || Arrays.asList(env.getActiveProfiles()).contains("dev")
                 || !env.getProperty("server.servlet.session.cookie.secure",Boolean.class,true))) {
@@ -26,6 +33,7 @@ public class RuntimeMode {
         }
     }
 
+    boolean development() { return dev; }
     public boolean lab() { return lab; }
     public boolean demo() { return demo; }
 

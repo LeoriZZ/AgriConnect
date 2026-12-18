@@ -18,13 +18,17 @@ import static in.agriconnect.market.MarketException.*;
 class MediaService {
     private final JdbcClient db;
     private final ImageStorage storage;
+    private final org.springframework.transaction.support.TransactionTemplate transactions;
 
-    MediaService(JdbcClient db, Environment env) {
+    MediaService(JdbcClient db, Environment env, org.springframework.transaction.PlatformTransactionManager tx) {
+        transactions = new org.springframework.transaction.support.TransactionTemplate(tx);
         this.db = db;
-        storage = env.getProperty("IMAGE_STORAGE","local").equals("cloudinary")
-            ? new CloudImages(env.getRequiredProperty("CLOUDINARY_CLOUD_NAME"),
-                env.getRequiredProperty("CLOUDINARY_API_KEY"),env.getRequiredProperty("CLOUDINARY_API_SECRET"))
-            : new DiskImages(Path.of(env.getProperty("IMAGE_DIR","../.local/uploads")));
+        storage = switch (env.getProperty("IMAGE_STORAGE","local")) {
+            case "cloudinary" -> new CloudImages(env.getRequiredProperty("CLOUDINARY_CLOUD_NAME"),
+                env.getRequiredProperty("CLOUDINARY_API_KEY"),env.getRequiredProperty("CLOUDINARY_API_SECRET"));
+            case "local" -> new DiskImages(Path.of(env.getProperty("IMAGE_DIR","../.local/uploads")).toAbsolutePath().normalize());
+            default -> throw new IllegalStateException("Unknown image storage provider");
+        };
     }
 
     // Never trust the original name or MIME header. Limit pixels before allocating the raster.
@@ -60,24 +64,64 @@ class MediaService {
         if (file.isEmpty() || file.getSize()>5242880) throw invalid("Choose a photo up to 5 MB.");
         String id = UUID.randomUUID().toString();
         try (var input=file.getInputStream()) {
-            storage.write(id,normalize(input));
+            var jpeg = normalize(input);
+            db.sql("insert into uploaded_images(storage_key,farmer_id,pending) values(?,?,true)")
+                .params("uploads/"+id,farmer).update();
+            storage.write(id,jpeg);
         } catch (IOException | org.springframework.web.client.RestClientException e) {
             throw conflict("Unable to store this photo. Please retry.");
         }
-        db.sql("insert into uploaded_images(storage_key,farmer_id) values(?,?)")
-            .params("uploads/"+id,farmer).update();
+        if (db.sql("update uploaded_images set pending=false where storage_key=? and farmer_id=?")
+                .params("uploads/"+id,farmer).update()!=1) throw conflict("Upload expired. Please retry.");
         return "uploads/"+id;
     }
 
     void checkOwner(String key, long farmer) {
-        if (key.startsWith("uploads/") && !db.sql("select exists(select 1 from uploaded_images where storage_key=? and farmer_id=?)")
-                .params(key,farmer).query(Boolean.class).single()) throw forbidden();
+        // Listing transactions keep this shared lock until their gallery changes commit.
+        if (key.startsWith("uploads/") && db.sql("""
+                select 1 from uploaded_images where storage_key=? and farmer_id=? and not pending for share
+                """).params(key,farmer).query(Integer.class).optional().isEmpty()) throw forbidden();
+    }
+
+    private static final String ORPHANS = """
+        select storage_key from uploaded_images m where farmer_id=?
+          and created_at < now()-interval '24 hours'
+          and not exists(select 1 from product_images i where i.storage_key=m.storage_key)
+        order by created_at,storage_key limit 5
+        """;
+
+    int clean(long farmer, boolean preview) {
+        var keys = db.sql(ORPHANS).param(farmer).query(String.class).list();
+        if (preview) return keys.size();
+        int removed = 0;
+        for (String key : keys) {
+            String id = ImageStorage.basename(key.substring("uploads/".length()));
+            if (!key.equals("uploads/"+id)) throw conflict("Invalid stored photo identifier.");
+            // Commit the tombstone before external I/O. A failed delete can safely be retried.
+            boolean claimed = Boolean.TRUE.equals(transactions.execute(status -> {
+                if (db.sql("select 1 from uploaded_images where storage_key=? and farmer_id=? for update skip locked")
+                        .params(key,farmer).query(Integer.class).optional().isEmpty()) return false;
+                // A fresh READ COMMITTED statement sees any gallery committed before we got the lock.
+                return db.sql("""
+                    update uploaded_images set pending=true where storage_key=? and farmer_id=?
+                      and not exists(select 1 from product_images where storage_key=?)
+                    """).params(key,farmer,key).update()==1;
+            }));
+            if (!claimed) continue;
+            try { storage.delete(id); }
+            catch (IOException | org.springframework.web.client.RestClientException ex) {
+                throw conflict("Photo cleanup paused. Retry to finish removing unused photos.");
+            }
+            removed += db.sql("delete from uploaded_images where storage_key=? and farmer_id=? and pending")
+                .params(key,farmer).update();
+        }
+        return removed;
     }
 
     byte[] read(UUID id) {
         var user = Identity.current();
         boolean visible = db.sql("""
-            select exists(select 1 from uploaded_images m where m.storage_key=?
+            select exists(select 1 from uploaded_images m where m.storage_key=? and not m.pending
             and (m.farmer_id=? or exists(
               select 1 from product_images i join products p on p.id=i.product_id
               join farmer_profiles f on f.user_id=p.farmer_id join users u on u.id=f.user_id

@@ -13,12 +13,23 @@ class LoginLimits {
     private final Clock clock = Clock.systemUTC();
     private long expires;
 
-    synchronized void reserve(String ip, String email) {
+    private void refresh() {
         long now = clock.millis();
         if (now >= expires) {
             attempts.clear();
             expires = now + WINDOW;
         }
+    }
+
+    synchronized void registration(String ip) {
+        refresh();
+        String key = "registration:" + ip;
+        if (attempts.size() >= 30000 || attempts.getOrDefault(key,0) >= 30) throw MarketException.limited();
+        attempts.merge(key,1,Integer::sum);
+    }
+
+    synchronized void reserve(String ip, String email) {
+        refresh();
         if (attempts.size() >= 30000 || attempts.getOrDefault("ip:" + ip,0) >= 60
                 || attempts.getOrDefault("user:" + email,0) >= 6) throw MarketException.limited();
         attempts.merge("ip:" + ip,1,Integer::sum);

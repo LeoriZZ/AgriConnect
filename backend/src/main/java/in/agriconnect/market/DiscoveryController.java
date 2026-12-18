@@ -49,16 +49,16 @@ public class DiscoveryController {
     @GetMapping("/harvest")
     public List<MarketApi.ProductView> harvest(@RequestParam int month,
             @RequestParam(defaultValue="") String family,@RequestParam(defaultValue="") String crop,
-            @RequestParam(defaultValue="0") int page) {
-        if(month<1 || month>12 || page<0 || page>100000) throw invalid("Invalid month or page.");
+            @RequestParam(defaultValue="0") int page,@RequestParam(defaultValue="12") int size) {
+        if(size<1 || size>12 || month<1 || month>12 || page<0 || page>100000) throw invalid("Invalid month or page.");
         var ids=db.sql("""
             select p.id from products p join produce_groups g on g.crop=p.crop
             join farmer_profiles f on f.user_id=p.farmer_id join users u on u.id=f.user_id
             join inventory i on i.product_id=p.id
             where ?=any(g.months) and (?='' or g.family=?) and (?='' or g.crop=?)
              and p.published and not p.moderated and not p.archived and f.verified and u.enabled
-            order by (i.available_qty>0) desc,p.id limit 12 offset ?
-            """).params(month,family,family,crop,crop,page*12).query(Long.class).list();
+            order by (i.available_qty>0) desc,p.id limit ? offset ?
+            """).params(month,family,family,crop,crop,size,page*size).query(Long.class).list();
         var found=products.findAllByIdInOrderById(ids).stream().filter(Product::visible)
             .collect(java.util.stream.Collectors.toMap(Product::getId,Product::view));
         return ids.stream().map(found::get).filter(Objects::nonNull).toList();

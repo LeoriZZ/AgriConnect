@@ -10,16 +10,17 @@ The local application now includes a public marketplace, customer account area a
 | 4 · Complete locally | Product discovery, gallery, storefronts, customer checkout and order tracking, seller inventory and fulfilment, Recharts analytics and administration | [Browser review at five widths](PHASE4_QA.md), TypeScript, lint, production build, 22 frontend tests and 37 backend tests passed |
 | 5 · Complete locally | Writable isolated marketplace, photo uploads, verified ratings, moderation recovery and dashboard data | [Regression, Playwright, accessibility and restart evidence](PHASE5_QA.md) |
 | 6 · Complete locally | Seasonal discovery, location-aware directory, favourites, crop comparison, harvest notes, quotations, promotions and notifications | [Phase 6 evidence and gallery](PHASE6_QA.md) |
+| 7 · Complete locally | Performance, responsive UI, security checks, media lifecycle, branch CI and release planning | [QA and measurements](PHASE7_QA.md) · [Readiness](PRODUCTION_READINESS.md) |
 
 <a id="phase-5-priorities"></a>
 
 The [Phase 4 handoff](PHASE4_QA.md#phase-5-handoff) informed the Phase 5 integration and test plan. See the [results and remaining limits](PHASE5_QA.md).
 
-## Remaining work after Phase 6
+## Remaining work after Phase 7
 
-- Keep the isolated browser and Java suites as regression gates. Extend coverage to additional browsers, assistive technology and physical devices.
-- Plan storage quotas and cleanup, private media delivery, growing order history pagination and reporting based on actual delivery timestamps.
-- Review sources before extending the crop calendar. Preserve opt-in location privacy and separate bulk agreements from orders. Phase 7 has not started.
+- Keep the isolated browser and Java suites as regression gates. Extend coverage to full role journeys outside Chromium, assistive technology and physical devices.
+- Plan storage quotas, scheduled retention if needed, private media delivery, growing order history pagination and reporting based on actual delivery timestamps.
+- Review sources before extending the crop calendar. Preserve opt-in location privacy and separate bulk agreements from orders. Phase 8 requires separate approval. No public deployment is part of Phase 7.
 
 ## Before public release
 

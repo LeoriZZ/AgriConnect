@@ -59,6 +59,7 @@ export function Checkout({ review }: { review: boolean }) {
   }, [refresh, review])
 
   const [applied,setApplied]=useState<{code:string;total:number;discount:number;signature:string}>()
+  const [discountError,setDiscountError]=useState('')
   const [checking,check]=useState(false)
   const signature=JSON.stringify(cart)
   const promo=applied?.signature===signature?applied:undefined
@@ -119,23 +120,26 @@ export function Checkout({ review }: { review: boolean }) {
                 <strong>{money(line.subtotal)}</strong>
               </div>)}
             </div>
-            {review && (applied ? <div className="field-offer">
+            {review && (applied ? <output className="field-offer">
               {promo?<strong>{promo.code} · Saving {money(promo.discount)}</strong>:<p>Your cart changed. Remove and reapply this code.</p>}
               <button className="field-link" disabled={submitting} onClick={()=>setApplied(undefined)}>Remove code</button>
-            </div>:<form className="field-coupon" onSubmit={async e=>{
+            </output>:<form className="field-coupon" onSubmit={async e=>{
               e.preventDefault()
               const code=String(new FormData(e.currentTarget).get('code')).trim().toUpperCase()
+              setDiscountError('')
+              if (!code) {setDiscountError('Enter a coupon code.'); return}
               check(true)
               setProblem('')
               try {
                 const result=await api<{total:number;discount:number}>('/me/discount','POST',{code})
                 setApplied({...result,signature,code})
-              } catch(e) {setProblem(failureMessage(e))} finally {check(false)}
+              } catch(e) {setDiscountError(failureMessage(e))} finally {check(false)}
             }}>
-              <input name="code" required maxLength={24} aria-label="Coupon code" placeholder="Coupon code"/>
-              <button className="btn secondary small" disabled={checking||submitting}>Apply</button>
+              <input name="code" disabled={checking || submitting} aria-invalid={!!discountError} aria-describedby={discountError?"coupon-error":undefined} onChange={()=>setDiscountError("")} required maxLength={24} aria-label="Coupon code" placeholder="Coupon code"/>
+              <button className="btn secondary small" disabled={checking||submitting}>{checking?'Checking…':'Apply'}</button>
+              {discountError && <p className="by-error" role="alert" id="coupon-error">{discountError}</p>}
             </form>)}
-            <div className="by-bar by-amount"><span>Order total</span><strong>{money(promo?.total??cart.total)}</strong></div>
+            <div className="by-bar by-amount" aria-live="polite"><span>Order total</span><strong>{money(promo?.total??cart.total)}</strong></div>
             {review ? <p className="by-demo"><CircleHelp size={18} />
               Demonstration order. Stock will be updated, but no payment will be taken.</p> : <Note />}
             {!ready && <p className="by-error" role="alert">Change or remove unavailable items in your cart.</p>}

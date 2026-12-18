@@ -21,10 +21,11 @@ public class NotificationController {
     public record Feed(List<Notice> items,long unread,long total) {}
 
     @GetMapping("/me/notifications")
-    public Feed history(@RequestParam(defaultValue="0") int page) {
+    public Feed history(@RequestParam(defaultValue="0") int page,
+                        @RequestParam(defaultValue="false") boolean countsOnly) {
         if(page<0 || page>100000) throw invalid("Invalid page.");
         long id=Identity.current().id();
-        var items=db.sql("select id,message,route,created_at,seen from notifications where recipient=? order by id desc limit 10 offset ?")
+        List<Notice> items=countsOnly ? List.of() : db.sql("select id,message,route,created_at,seen from notifications where recipient=? order by id desc limit 10 offset ?")
             .params(id,page*10).query((r,i)->new Notice(r.getLong(1),r.getString(2),r.getString(3),
                 r.getTimestamp(4).toInstant(),r.getBoolean(5))).list();
         return db.sql("select count(*) filter(where not seen),count(*) from notifications where recipient=?")

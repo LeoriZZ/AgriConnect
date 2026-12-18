@@ -99,3 +99,12 @@ dialog.by-drawer > .dialog-body > .dialog-top { margin: 0; padding: 18px 24px; b
 @media (prefers-reduced-motion: reduce) {
   dialog.by-drawer[open], .by-sidebar nav.is-open { animation: none; }
 }
+.by-summary .field-coupon {margin:0}
+.by-summary .field-coupon .by-error {flex-basis:100%}
+.by-summary .field-offer {border:1px solid #d1e4be;padding:13px 16px}
+.by-summary .field-offer button {font-size:13px;min-height:32px;text-decoration:underline;text-underline-offset:3px}
+.by-summary .by-amount strong,.by-costs strong {font-variant-numeric:tabular-nums}
+.by-summary .by-amount strong {letter-spacing:-.035em}
+.by-summary .by-demo svg {flex:none}
+.by-stats a,.by-sidebar nav a {transition:background .2s,border-color .2s,box-shadow .2s}
+.by-stats a:hover {box-shadow:0 8px 24px #143c2910}

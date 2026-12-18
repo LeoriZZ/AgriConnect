@@ -5,10 +5,13 @@ import type { Order } from '../../types/api'
 import { money } from '../../utils/format'
 import type { Farm, Inventory, Sales } from './types'
 import { CardTitle, Empty, Head, Metric } from './ui'
-import { Analytics, SalesChart } from './Analytics'
+import { lazy, Suspense } from 'react'
 import { Orders, OrderTable } from './Orders'
 import { Listings } from './Listings'
 import { FarmStatus, Storefront } from './Storefront'
+
+const Analytics = lazy(() => import('./Analytics').then(m => ({default:m.Analytics})))
+const SalesChart = lazy(() => import('./Analytics').then(m => ({default:m.SalesChart})))
 
 function Availability({ stock }: { stock: Inventory }) {
   const stocked = stock.inStock - stock.lowStock
@@ -51,7 +54,7 @@ function Overview({ farm, sales, orders, reload }: { farm: Farm; sales: Sales; o
       <Metric icon={Package} label="Products" value={stock.listings} sub={stock.active + (stock.active === 1 ? ' active listing' : ' active listings')} />
       <Metric icon={Boxes} label="Low stock" value={stock.lowStock} sub={stock.outOfStock + ' out of stock'} />
     </div>
-    <div className="ws-split"><SalesChart orders={orders} /><Availability stock={stock} /></div>
+    <div className="ws-split"><Suspense fallback={<Skeleton count={3} />}><SalesChart orders={orders} /></Suspense><Availability stock={stock} /></div>
     <section className="ws-card">
       <CardTitle title="Recent orders" link="#farmer/orders" />
       {orders.length ? <OrderTable orders={orders.slice(0, 5)} reload={reload} /> :
@@ -71,7 +74,7 @@ function Performance({ page, farm }: { page: string; farm: Farm }) {
   if (!orders.data) return <Skeleton />
   if (page === 'orders') return <Orders orders={orders.data} reload={reload} />
   if (!sales.data) return <Skeleton />
-  return page === 'analytics' ? <Analytics sales={sales.data} orders={orders.data} /> :
+  return page === 'analytics' ? <Suspense fallback={<Skeleton count={4} />}><Analytics sales={sales.data} orders={orders.data} /></Suspense> :
     <Overview sales={sales.data} orders={orders.data} farm={farm} reload={reload} />
 }
 

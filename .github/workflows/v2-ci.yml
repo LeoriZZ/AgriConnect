@@ -1,0 +1,54 @@
+name: AgriConnect v2 checks
+on:
+  push:
+    branches: [v2]
+permissions:
+  contents: read
+
+jobs:
+  regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          java-version: '21'
+          distribution: temurin
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Prepare disposable PostgreSQL on loopback
+        run: |
+          set -eu
+          umask 077
+          password="$(openssl rand -hex 24)"
+          echo "::add-mask::$password"
+          printf 'POSTGRES_DB=agri_ci\nPOSTGRES_USER=agri_ci\nPOSTGRES_PASSWORD=%s\nPOSTGRES_PORT=5433\n' "$password" > .env
+          docker run --detach --name agri-ci --env-file .env -p 127.0.0.1:5433:5432 postgres:17
+          timeout 90 bash -c 'until docker exec agri-ci pg_isready -h 127.0.0.1 -U agri_ci; do sleep 2; done'
+      - name: Java, security and PostgreSQL
+        working-directory: backend
+        run: mvn -B -ntp '-Dtest=*Test,*IT' package
+      - name: Frontend
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run lint
+          npm run typecheck
+          npm test
+          npm run build
+          npm audit --audit-level=high
+      - name: Chromium journeys, accessibility and restart
+        working-directory: frontend
+        env:
+          PW_CHANNEL: chromium
+        run: |
+          ./node_modules/.bin/playwright install --with-deps chromium
+          npm run e2e
+      - name: Discard temporary database
+        if: always()
+        run: docker rm -fv agri-ci || true

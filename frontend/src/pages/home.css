@@ -1,11 +1,11 @@
 .harvest-hero {position:relative;isolation:isolate;overflow:hidden;background:#fbf7ec}
 .harvest-art {position:absolute;inset:0 0 0 auto;width:58%;z-index:-1;mask-image:linear-gradient(to right,transparent 0%,black 24%)}
 .harvest-art img {width:100%;height:100%;object-fit:cover;object-position:50% 57%}
-.hero-inner {position:relative;display:flex;align-items:center;min-height:clamp(530px,40.5vw,700px);padding:clamp(55px,5vw,100px) 0 clamp(92px,8vw,144px)}
-.hero-copy {width:55%;padding-left:1.25%}
+.hero-inner {position:relative;display:flex;align-items:center;min-height:clamp(514px,38.8vw,680px);padding:clamp(48px,4.5vw,90px) 0 clamp(86px,7vw,130px)}
+.hero-copy {width:55%}
 .hero-copy .overline {margin-bottom:23px;letter-spacing:.16em;font-weight:750}
 .hero-copy .overline:after {content:"";height:1px;width:42px;background:#aeb995}
-.hero-copy h1 {font:clamp(56px,5.9vw,98px)/1.02 var(--serif);letter-spacing:-.05em;color:#123823}
+.hero-copy h1 {font:clamp(56px,5.9vw,98px)/1.035 var(--serif);letter-spacing:-.05em;color:#123823}
 .hero-copy em,.farm-story em {color:var(--green)}
 .hero-copy em {position:relative;white-space:nowrap;padding-right:.05em}
 .hero-copy em:after {content:"";position:absolute;right:2%;bottom:-4%;width:42%;height:9%;border:0;border-top:3px solid #e5b244;border-radius:50%;transform:rotate(-3deg)}
@@ -19,7 +19,7 @@
 .hero-buttons a svg,.harvest-title svg {transition:transform var(--ease)}
 .farm-seal {position:absolute;right:0;top:9%;width:clamp(98px,8.2vw,132px);color:var(--forest);transform:rotate(12deg);filter:drop-shadow(0 3px 10px #41371922)}
 .farm-seal text {font:800 10.5px var(--sans);letter-spacing:2.35px}
-.harvest-benefits {display:grid;grid-template-columns:repeat(4,1fr);background:white;padding:27px 0;border:1px solid #edece1;border-radius:20px;box-shadow:0 11px 34px #1d36140e,0 3px 8px #1f321006;position:relative;margin-top:-48px}
+.harvest-benefits {display:grid;grid-template-columns:repeat(4,1fr);background:white;padding:24px 0;border:1px solid #edece1;border-radius:20px;box-shadow:0 11px 34px #1d36140e,0 3px 8px #1f321006;position:relative;margin-top:-48px}
 .harvest-benefits>div {display:flex;justify-content:center;gap:clamp(10px,1.1vw,20px);align-items:center;padding:0 12px}
 .harvest-benefits>div+div {border-left:1px solid #e3e6da}
 .harvest-benefits span {width:50px;height:50px;border-radius:50%;display:grid;place-items:center;flex-shrink:0;color:#25683b;background:#edf4e5}
@@ -52,7 +52,7 @@
 .farm-story>div p {display:flex;gap:14px;color:#47594c;margin-top:18px}
 .farm-story p svg {color:var(--green);width:21px;flex-shrink:0}
 .farm-story>div a {margin-top:32px}
-.farm-story aside {grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;padding:clamp(26px,4vw,64px);gap:25px;border-radius:24px;background:linear-gradient(90deg,#0c341ff7,#163f21ad),url(/fields.webp) center 64%/cover;color:white}
+.farm-story aside {grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;padding:clamp(26px,4vw,64px);gap:25px;border-radius:24px;background:linear-gradient(90deg,#0c341ff7,#163f21ad),url(/fields-compact.webp) center 64%/cover;color:white}
 .farm-story aside h2 {color:white;margin-bottom:10px}
 .farm-story aside .btn {background:#f8d582;color:#103821}
 @media(min-width:1650px){.harvest-art{width:55%}}
@@ -119,3 +119,11 @@
   .highlight-grid {gap:12px}
 }
 @media(max-width:369px){.hero-buttons .btn{padding-inline:11px;font-size:12px}.harvest-benefits p{display:none}.harvest-title a{font-size:11px}}
+.hero-copy {animation:arrive .36s ease-out}
+.harvest-benefits h3 {color:var(--forest)}
+.harvest-categories a:hover>span {color:var(--green)}
+@media(max-width:600px) {
+  .harvest-benefits>div {align-items:flex-start}
+  .harvest-benefits p {line-height:1.4}
+  .harvest-benefits>div:nth-child(odd) {border-left:0}
+}

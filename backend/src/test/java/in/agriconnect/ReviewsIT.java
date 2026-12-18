@@ -53,6 +53,28 @@ class ReviewsIT extends ApiFixture {
         call(A,"GET","/products/"+id+"/reviews?page=-1",null,400);
     }
 
+    @Test void detachedCleanupProtectsRecentForeignPendingAndReferencedPhotos() throws Exception {
+        String path="/me/images/detached";
+        long owner=db.queryForObject("select id from users where email='grower-a@demo.invalid'",Long.class);
+        String attached="uploads/"+java.util.UUID.randomUUID(), recent="uploads/"+java.util.UUID.randomUUID(),
+               orphan="uploads/"+java.util.UUID.randomUUID();
+        for (String key : new String[]{attached,recent,orphan}) {
+            db.update("insert into uploaded_images(storage_key,farmer_id) values(?,?)",key,owner);
+        }
+        String input=listing("Garden","20","1").replace("demo/image.png",attached);
+        long product=call(FARM,"POST",SELL,input,201).get("id").asLong();
+        call(FARM,"DELETE",SELL+"/"+product,null,204);
+        db.update("update uploaded_images set created_at=now()-interval '2 days' where storage_key in (?,?)",attached,orphan);
+        db.update("update uploaded_images set pending=true where storage_key=?",orphan);
+        call(FARM,"POST",SELL,input.replace(attached,orphan),403);
+        call(A,"DELETE",path,null,403);
+        assertEquals(0,call(OTHER,"DELETE",path+"?preview=false",null,200).get("removed").asInt());
+        assertEquals(1,call(FARM,"DELETE",path,null,200).get("eligible").asInt());
+        assertEquals(1,call(FARM,"DELETE",path+"?preview=false",null,200).get("removed").asInt());
+        assertEquals(0,call(FARM,"DELETE",path+"?preview=false",null,200).get("removed").asInt());
+        assertEquals(2,db.queryForObject("select count(*) from uploaded_images where storage_key in (?,?)",Integer.class,attached,recent));
+    }
+
     @Test void onlyOwnUploadsMayBeAttached() throws Exception {
         long owner=db.queryForObject("select id from users where email='grower-a@demo.invalid'",Long.class);
         String key="uploads/"+java.util.UUID.randomUUID();

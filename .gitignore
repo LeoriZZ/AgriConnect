@@ -16,3 +16,13 @@ target/
 *.pem
 *.key
 *.p12
+*.pfx
+*.jks
+*.dump
+*.backup
+*.sqlite
+*.sqlite3
+*.keystore
+credentials.json
+uploads/
+.vercel/

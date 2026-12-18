@@ -11,6 +11,19 @@ import static org.junit.jupiter.api.Assertions.*;
 @ActiveProfiles("dev")
 @SpringBootTest(webEnvironment=SpringBootTest.WebEnvironment.RANDOM_PORT,properties="DEMO_MODE=true")
 class AgricultureIT extends ApiFixture {
+    @Test void boundedHighlightsAndCompactInboxMatchFullResponses() throws Exception {
+        var full=get(null,"/harvest?month=1");
+        var small=get(null,"/harvest?month=1&size=1");
+        assertEquals(1,small.size());
+        assertEquals(full.get(0),small.get(0));
+        call(null,"GET","/harvest?month=1&size=13",null,400);
+        var feed=get(A,"/me/notifications");
+        var counts=get(A,"/me/notifications?countsOnly=true");
+        assertEquals(feed.get("unread"),counts.get("unread"));
+        assertEquals(feed.get("total"),counts.get("total"));
+        assertEquals(0,counts.get("items").size());
+    }
+
     static final String BULK="/me/bulk", PROMO="/me/promotions", FEED="/me/notifications";
     final LocalDate date=LocalDate.now(ZoneId.of("Asia/Kolkata"));
 

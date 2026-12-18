@@ -2,9 +2,11 @@
 
 AgriConnect connects Karnataka farms with households. Customers can discover growers, compare harvests and order from several farms in one checkout. Farmers manage their storefront, listings, inventory and deliveries. Administrators review farms, accounts and public listings.
 
-The Phase 6 interface uses React, TypeScript and Vite. The Java 21 Spring Boot API manages sessions, authorization, inventory, totals and order transactions in PostgreSQL. The [frontend integration checklist](FRONTEND_INTEGRATION.md) maps each page to the API and lists remaining work.
+The Phase 7 interface uses React, TypeScript and Vite. The Java 21 Spring Boot API manages sessions, authorization, inventory, totals and order transactions in PostgreSQL. The [frontend integration checklist](FRONTEND_INTEGRATION.md) maps each page to the API and lists remaining work.
 
-See [Phase 6 results and screenshots](PHASE6_QA.md), [Phase 5 tests](PHASE5_QA.md) and [Phase 4 gallery](PHASE4_QA.md).
+See [Phase 7 QA and before/after gallery](PHASE7_QA.md), [production readiness](PRODUCTION_READINESS.md) and the [deployment and recovery plan](DEPLOYMENT.md). CI on `v2` runs tests only. Production deployment remains a separate decision.
+
+Earlier results include [Phase 6 results and screenshots](PHASE6_QA.md), [Phase 5 tests](PHASE5_QA.md) and [Phase 4 gallery](PHASE4_QA.md).
 
 **Local demonstration only.** Placing an order saves it and updates stock. AgriConnect does not collect payment or arrange physical delivery.
 
@@ -34,6 +36,7 @@ Only the explicit `lab` mode initializes the writable `agri_lab` schema. It star
 - Find Yelakki Bananas in the lab. Under **Farm to door**, compare prices per kilogram or 500 g. Farmers edit crop, variety and harvest notes inside the listing editor.
 - Request a bulk quote, then sign in as the listing’s grower in another profile. Respond under **Bulk requests**. Acceptance records an agreement only. No stock, order, payment or delivery is created.
 - A grower can create a code for their produce. An administrator can create marketplace codes and maintain harvest months. Apply a code at checkout. Discounts and remaining uses are checked again when placing the order.
+- In **Farmer → Products → Unused photos**, check for unreferenced uploads older than 24 hours. Save any open edits first. Confirmation permanently removes up to five eligible photos. Gallery images on saved drafts, hidden and archived products are protected.
 - The bell opens your notifications. Refresh the list for recent activity.
 
 ## Windows quick start on the prepared workstation
@@ -150,6 +153,6 @@ Set-Location backend
 - Photos default to `../.local/uploads` relative to the backend process. Set `IMAGE_DIR` for another local directory. Keep the storage location persistent and outside the public frontend. The lab always uses its own local directory.
 - Optional server-side Cloudinary storage uses `IMAGE_STORAGE=cloudinary`, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` and `CLOUDINARY_API_SECRET` in the Java process environment. The browser never receives these settings. This adapter uses public image delivery with unguessable names, so use it only for images suitable for public delivery. See [security limitations](SECURITY.md#limitations-before-release).
 - The development API reads the root .env file. Environment variables take precedence. Flyway runs on startup, and Hibernate validates mappings. Missing database connectivity stops startup.
-- Production uses SPRING_PROFILES_ACTIVE=prod, JDBC_DATABASE_URL, POSTGRES_USER and POSTGRES_PASSWORD supplied by the hosting environment. Use a PostgreSQL JDBC URL with certificate verification and trusted CA configuration. SERVER_PORT defaults to 8080. PROD_ORIGINS is an optional comma-separated list for cross-origin clients. Private APIs require authenticated sessions. Use HTTPS and read SECURITY.md before considering deployment. Demo mode must be off. By default serve the UI and reverse proxy /api through the same public origin.
+- Production uses SPRING_PROFILES_ACTIVE=prod, JDBC_DATABASE_URL, POSTGRES_USER and POSTGRES_PASSWORD supplied by the hosting environment. Use a PostgreSQL JDBC URL with `sslmode=verify-full` and a trusted CA. See the [configuration constraints](DEPLOYMENT.md). SERVER_PORT defaults to 8080. PROD_ORIGINS is an optional comma-separated list for cross-origin clients. Private APIs require authenticated sessions. Use HTTPS and read SECURITY.md before considering deployment. Demo mode must be off. By default serve the UI and reverse proxy /api through the same public origin.
 - The Vite production build uses /api/v1 on its own origin. For a separate host set VITE_API_BASE_URL before building, as illustrated in frontend/.env.example. Every VITE_ value is public. Keep secrets in backend configuration.
 - [Architecture](ARCHITECTURE.md) · [Database and ER diagram](DATABASE_DESIGN.md) · [API contract](API_SPECIFICATION.md) · [Design system](DESIGN_SYSTEM.md) · [Frontend integration](FRONTEND_INTEGRATION.md) · [Roadmap](ROADMAP.md)

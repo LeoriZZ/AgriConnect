@@ -40,6 +40,15 @@ class DemoAccessTest {
         assertThrows(IllegalStateException.class, () -> new RuntimeMode(env));
     }
 
+    @Test void productionRejectsLocalSecretsOpenDocsAndCookieOverrides() {
+        for (var property : new String[]{"LAB_ADMIN","DEV_SCHEMA","springdoc.api-docs.enabled",
+                "springdoc.swagger-ui.enabled","server.servlet.session.cookie.same-site","server.servlet.session.cookie.http-only"}) {
+            var env = new MockEnvironment().withProperty(property,property.endsWith("http-only")?"false":"true");
+            env.setActiveProfiles("prod");
+            assertThrows(IllegalStateException.class, () -> new RuntimeMode(env), property);
+        }
+    }
+
     @Test void writableDemoCannotUsePublicProductionOrPreview() {
         var env = new MockEnvironment().withProperty("AGRI_LAB","true")
                 .withProperty("server.address","127.0.0.1").withProperty("DEV_SCHEMA","agri_lab");

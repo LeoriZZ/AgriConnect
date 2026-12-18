@@ -1,7 +1,9 @@
 import { test, expect } from '@playwright/test'
 import { AxeBuilder } from '@axe-core/playwright'
 import { randomUUID } from 'node:crypto'
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
+import { parseEnv } from 'node:util'
+import pg from 'pg'
+import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs'
 import { basename } from 'node:path'
 
 const root = process.env.LAB_TEST_ROOT
@@ -52,6 +54,7 @@ async function shot(p,name) {
 }
 const widths=[390,768,1024,1440,1920]
 async function widthsCheck(p,view) {
+  await p.mouse.move(1,1)
   for(const width of widths) {
     await p.setViewportSize({width,height:width===390?844:960})
     await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))))
@@ -366,7 +369,7 @@ async function inspect(p,name,anchor) {
     else if(!(await p.getByRole('dialog').count())) await p.evaluate(()=>scrollTo({top:0,behavior:'instant'}))
     const overflow=await p.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth)
     expect.soft(overflow,name+' '+width).toBe(0)
-    if([390,1440].includes(width)) await p.screenshot({path:captures+'/'+name+'-'+width+'.jpg',quality:86,animations:'disabled'})
+    if([390,1440].includes(width)) await p.screenshot({path:captures+'/'+name+'-'+width+'.jpg',quality:93,animations:'disabled'})
   }
   await p.setViewportSize({width:1440,height:900})
   await audit(p,name)
@@ -376,6 +379,8 @@ const grower='grower-f@demo.invalid'
 test('journey F · calendar, farm discovery, favourites and compatible units',async({browser})=>{
   const p=await open(browser)
   await login(p,entry)
+  await expect(p.locator('.by-stats')).toBeVisible()
+  await inspect(p,'account')
   await go(p,'home')
   await expect(p.locator('.seasonal')).toBeVisible()
   await inspect(p,'home')
@@ -407,6 +412,7 @@ test('journey F · calendar, farm discovery, favourites and compatible units',as
   const prod=(await get(p,'/products?q=Yelakki')).items[0]
   await go(p,'product/'+prod.id)
   await expect(p.locator('.origin')).toBeVisible()
+  await inspect(p,'detail')
   await inspect(p,'origin','.origin')
   await p.getByRole('link',{name:'Compare prices'}).click()
   await p.getByLabel('Compare weight').selectOption('500')
@@ -449,7 +455,11 @@ test('journey G · bulk quote, farmer promotion, discounted checkout and alerts'
   await expect(b.getByRole('dialog')).toBeVisible()
   await b.keyboard.press('Escape')
   await go(b,'checkout')
+  await b.getByLabel('Coupon code').fill('   ')
+  await button(b,'Apply').click()
+  await expect(b.getByRole('alert')).toContainText('Enter a coupon code')
   await b.getByLabel('Coupon code').fill('GROVE10')
+  await expect(b.locator('#coupon-error')).toHaveCount(0)
   await button(b,'Apply').click()
   await expect(b.locator('.by-amount')).toContainText('₹67.5')
   await inspect(b,'coupon','.by-summary')
@@ -486,6 +496,64 @@ test('journey H · administrator calendar and marketplace promotions',async({bro
   await expect(p.locator('.ws-activity')).toContainText('Bulk agreements1')
   await expect(p.locator('.ws-activity')).toContainText('Codes redeemed1')
   expect(failures).toEqual([])
+})
+
+test('journey · reduced motion, mobile keyboard navigation and safe search',async({page})=>{
+  await page.emulateMedia({reducedMotion:'reduce'})
+  await page.setViewportSize({width:390,height:844})
+  await go(page,'home')
+  await expect(page.locator('.ag-card').first()).toBeVisible()
+  await audit(page,'mobile-home')
+  await page.keyboard.press('Tab')
+  await expect(page.locator('.skip')).toBeFocused()
+  await page.keyboard.press('Tab')
+  const trigger=button(page,'Open navigation')
+  await expect(trigger).toBeFocused()
+  await page.keyboard.press('Enter')
+  const dialog=page.getByRole('dialog')
+  await expect(dialog.getByRole('link',{name:'Wishlist'})).toBeVisible()
+  await expect(button(dialog,'Close')).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(trigger).toBeFocused()
+  await page.getByLabel('Search for produce').fill('<b>seed</b>')
+  await page.keyboard.press('Enter')
+  await expect(page.getByText('No produce here')).toBeVisible()
+  await expect(page.locator('.ag-chips b')).toHaveCount(0)
+  await page.getByRole('link',{name:'Remove search'}).click()
+  await expect(page.locator('.ag-card').first()).toBeVisible()
+  await audit(page,'mobile-shop')
+  await button(page,'Filters').click()
+  await expect(page.getByRole('dialog')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(button(page,'Filters')).toBeFocused()
+})
+
+test('journey · detached image preview, cancel and safe disk cleanup',async({page})=>{
+  await login(page,'grower-c@demo.invalid')
+  const file={name:'photo.webp',mimeType:'image/webp',buffer:readFileSync('public/hero-compact.webp')}
+  const {storageKey}=await (await write(page,'POST','/me/images',undefined,200,{file})).json()
+  const path=root+'/'+storageKey+'.jpg'
+  expect(existsSync(path)).toBe(true)
+  await go(page,'farmer/products')
+  await page.getByText('Unused photos',{exact:true}).click()
+  await button(page,'Check unused photos').click()
+  await expect(page.getByText('No unused photos are eligible.')).toBeVisible()
+  const env=parseEnv(readFileSync('../.env','utf8'))
+  const db=new pg.Client({host:'127.0.0.1',port:Number(env.POSTGRES_PORT),database:env.POSTGRES_DB,
+    user:env.POSTGRES_USER,password:env.POSTGRES_PASSWORD})
+  await db.connect()
+  try {
+    await db.query('set search_path to '+basename(root))
+    expect((await db.query('select current_schema() as name from lab_marker')).rows[0].name).toBe(basename(root))
+    expect((await db.query("update uploaded_images set created_at=now()-interval '2 days' where storage_key=$1",[storageKey])).rowCount).toBe(1)
+  } finally {await db.end()}
+  await button(page,'Check unused photos').click()
+  await button(page,'Cancel').click()
+  expect(existsSync(path)).toBe(true)
+  await button(page,'Check unused photos').click()
+  await button(page,'Remove unused photos').click()
+  await expect(page.getByText(/1 unused photo removed/)).toBeVisible()
+  expect(existsSync(path)).toBe(false)
 })
 
 test('restart · same orders, stock, review, media and no duplicate seed',async({page})=>{
