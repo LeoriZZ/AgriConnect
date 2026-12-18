@@ -89,6 +89,12 @@ All captures show local demonstration data. The before and after pairs use the s
 | Farmer analytics | [1440 px](docs/phase7/sales-1440.jpg) | [390 px](docs/phase7/sales-390.jpg) |
 | Administration | [1440 px](docs/phase7/admin-1440.jpg) | [390 px](docs/phase7/admin-390.jpg) |
 
+## Hosted Chromium follow-up
+
+The [first GitHub Actions run](https://github.com/LeoriZZ/AgriConnect/actions/runs/50320198681) passed Java and frontend checks, then timed out looking for Next page after the customer cleared a category and sorted. URL changes can precede the React render. The sort handler now takes the latest filters from the URL. The browser journey checks the visible filter chip, its removal, restored pagination and the sorted next link before clicking. Five consecutive same-task filter-clear and price-sort checks passed in the local browser. The original navigation assertions, timeout and zero-retry setting remain in place.
+
+During a local rerun under load, the photo was still processing when the 12-second DOM assertion expired. The test now waits for the actual upload response within the UI's 45-second upload budget, requires HTTP 200, then checks the rendered photo and its decoded dimensions. The image checks and application upload limits remain unchanged. The interrupted setup also left the dependent nearby-farm check without its fixture. A new isolated run passed all 14 browser tests including restart and all 21 axe checks. The repeat frontend run passed 31 tests, lint, type checking and build. The timings above are from the paired measurement run before these navigation and test changes. The follow-up build measured 89.99 kB gzip for entry, 14.29 kB for Workspace and 117.98 kB for Analytics.
+
 ## Repository review
 
 The starting local and remote tips matched on v2. The scan covered the full v2 history, candidate paths and file contents, image metadata markers and matches against local credentials. Manual review resolved the workflow path, random test password variables and form attributes. No exposed credential was identified. The reviewed workflow runs tests only. Real environment files, temporary databases, generated credentials and local test runs remain excluded. Heuristic scanning does not guarantee the absence of every secret.

@@ -6,7 +6,8 @@ import { useApi } from '../../hooks/useApi'
 import type { Category, Farm, Page, Product } from '../../types/api'
 import { money } from '../../utils/format'
 import { Crumbs, NoProduce, Pages, ProductGrid } from './Listing'
-import { activeFilters, shopLink, sorts, type Filter } from './search'
+import { parseRoute } from '../../utils/routes'
+import { activeFilters, readSearch, shopLink, sorts, type Filter } from './search'
 import { useFarms } from './useFarms'
 
 type FiltersProps = { search: URLSearchParams; categories: Category[]; farms: Farm[] }
@@ -122,7 +123,11 @@ export function Shop({ search }: { search: URLSearchParams }) {
           <output>{data && <><strong>{data.total}</strong> {data.total === 1 ? 'product' : 'products'}</>}</output>
           <label><span>Sort by</span>
             <select value={search.get('sort') ?? 'NEWEST'} aria-label="Sort products"
-              onChange={event => { location.hash = shopLink(search, { sort: event.target.value }) }}>
+              onChange={event => {
+                // A rapid sort can arrive after navigation but before React renders the new filters.
+                const current = readSearch(parseRoute(location.hash).params)
+                location.hash = shopLink(current, { sort: event.target.value })
+              }}>
               {Object.entries(sorts).map(([value, label]) => <option value={value} key={value}>{label}</option>)}
             </select>
           </label>
