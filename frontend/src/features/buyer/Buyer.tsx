@@ -10,7 +10,8 @@ import {
 import { Failure, Skeleton } from '../../components/Feedback'
 import { useApi } from '../../hooks/useApi'
 import { useShop } from '../../hooks/useShop'
-import type { Address, Order } from '../../types/api'
+import { Paging } from '../../components/Paging'
+import type { Address, Order, Page, Product } from '../../types/api'
 import { AccountSettings } from '../auth/AccountSettings'
 import { useAuth } from '../auth/AuthContext'
 import { ProductCard } from '../catalog/ProductCard'
@@ -55,6 +56,11 @@ function AccountNav({ route }: { route: string }) {
 
 function Wishlist() {
   const { loading, error, wishlist, refresh } = useShop()
+  const [requested,select]=useState(0)
+  const page=Math.min(requested,Math.max(0,Math.ceil(wishlist.length/12)-1))
+  const saved=useApi<Page<Product>>(wishlist.length ? '/me/wishlist/page?page='+page+'&count='+wishlist.length : null)
+  if(saved.error) return <Failure error={saved.error} retry={saved.reload} />
+  if(saved.loading) return <Skeleton count={3}/>
   if (error) return <Failure error={error} retry={refresh} />
   if (loading) return <Skeleton count={3} />
   if (!wishlist.length) return <div className="by-panel">
@@ -62,17 +68,17 @@ function Wishlist() {
       Tap the heart on any product to keep it on your wishlist.
     </Empty>
   </div>
-  return <div className="by-saved">{wishlist.map(product => <ProductCard key={product.id} product={product} />)}</div>
+  return <><div className="by-saved">{saved.data?.items.map(product => <ProductCard key={product.id} product={product} />)}</div><Paging page={page} total={saved.data?.total ?? 0} size={12} set={select}/></>
 }
 
 function Overview() {
   const { user } = useAuth()
-  const history = useApi<Order[]>(orders)
+  const history = useApi<Page<Order>>(orders+'/page')
   const book = useApi<Address[]>(addresses)
   const { loading, error, cart, wishlist, refresh } = useShop()
   const primary = book.data?.find(item => item.primary)
   const stats = [
-    { name: 'Orders', href: '#account/orders', value: history.data?.length, Icon: Package },
+    { name: 'Orders', href: '#account/orders', value: history.data?.total, Icon: Package },
     { name: 'Wishlist', href: '#account/wishlist', value: !loading && !error ? wishlist.length : undefined, Icon: Heart },
     { name: 'Cart items', href: '#cart', value: !loading && !error ? cart?.items.length : undefined, Icon: ShoppingBasket },
   ]
@@ -102,7 +108,7 @@ function Overview() {
         <a className="by-link" href="#account/orders">All orders <ArrowRight size={15} /></a>
       </div>
       {history.error ? <Failure error={history.error} retry={history.reload} /> :
-        !history.data ? <Skeleton /> : <OrderList entries={history.data.slice(0, 3)} />}
+        !history.data ? <Skeleton /> : <OrderList entries={history.data.items.slice(0, 3)} />}
     </section>
     <section className="by-panel">
       <div className="by-bar">

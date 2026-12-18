@@ -1,7 +1,8 @@
 import { ArrowUpRight, Boxes, IndianRupee, Package, ShoppingBag } from 'lucide-react'
 import { useApi } from '../../hooks/useApi'
 import { Failure, Skeleton } from '../../components/Feedback'
-import type { Order } from '../../types/api'
+import type { Summary } from './reports'
+import type { Order, Page } from '../../types/api'
 import { money } from '../../utils/format'
 import type { Farm, Inventory, Sales } from './types'
 import { CardTitle, Empty, Head, Metric } from './ui'
@@ -34,7 +35,7 @@ function Availability({ stock }: { stock: Inventory }) {
   </section>
 }
 
-function Overview({ farm, sales, orders, reload }: { farm: Farm; sales: Sales; orders: Order[]; reload: () => void }) {
+function Overview({ summary, farm, sales, orders, reload }: { summary:Summary; farm: Farm; sales: Sales; orders: Order[]; reload: () => void }) {
   const approved = farm.verification === 'APPROVED'
   const inventory = useApi<Inventory>('/me/inventory')
   const stock = inventory.data
@@ -50,11 +51,11 @@ function Overview({ farm, sales, orders, reload }: { farm: Farm; sales: Sales; o
     {!approved && <FarmStatus farm={farm} compact />}
     <div className="ws-metrics">
       <Metric icon={IndianRupee} label="Revenue" value={money(sales.revenue)} sub={sales.deliveredOrders + (sales.deliveredOrders === 1 ? ' order delivered' : ' orders delivered')} accent />
-      <Metric icon={ShoppingBag} label="Orders received" value={orders.length} sub={orders.filter(o => o.status === 'PENDING').length + ' pending'} />
+      <Metric icon={ShoppingBag} label="Orders received" value={summary.orders} sub={summary.pending + ' pending'} />
       <Metric icon={Package} label="Products" value={stock.listings} sub={stock.active + (stock.active === 1 ? ' active listing' : ' active listings')} />
       <Metric icon={Boxes} label="Low stock" value={stock.lowStock} sub={stock.outOfStock + ' out of stock'} />
     </div>
-    <div className="ws-split"><Suspense fallback={<Skeleton count={3} />}><SalesChart orders={orders} /></Suspense><Availability stock={stock} /></div>
+    <div className="ws-split"><Suspense fallback={<Skeleton count={3} />}><SalesChart orders={summary} /></Suspense><Availability stock={stock} /></div>
     <section className="ws-card">
       <CardTitle title="Recent orders" link="#farmer/orders" />
       {orders.length ? <OrderTable orders={orders.slice(0, 5)} reload={reload} /> :
@@ -64,24 +65,22 @@ function Overview({ farm, sales, orders, reload }: { farm: Farm; sales: Sales; o
 }
 
 function Performance({ page, farm }: { page: string; farm: Farm }) {
-  const orders = useApi<Order[]>('/me/received-orders')
-  const sales = useApi<Sales>(page === 'orders' ? null : '/me/sales')
-  function reload() {
-    orders.reload()
-    if (page !== 'orders') sales.reload()
-  }
-  if (orders.error || sales.error) return <Failure error={orders.error || sales.error} retry={reload} />
-  if (!orders.data) return <Skeleton />
-  if (page === 'orders') return <Orders orders={orders.data} reload={reload} />
-  if (!sales.data) return <Skeleton />
-  return page === 'analytics' ? <Suspense fallback={<Skeleton count={4} />}><Analytics sales={sales.data} orders={orders.data} /></Suspense> :
-    <Overview sales={sales.data} orders={orders.data} farm={farm} reload={reload} />
+  const orders = useApi<Page<Order>>(page==='analytics'?null:'/me/received-orders/page')
+  const summary = useApi<Summary>('/me/received-orders/analytics')
+  const sales = useApi<Sales>('/me/sales')
+  function reload() { orders.reload(); sales.reload(); summary.reload() }
+  const error=orders.error || sales.error || summary.error
+  if(error) return <Failure error={error} retry={reload} />
+  if(!summary.data || !sales.data || orders.loading) return <Skeleton />
+  return page === 'analytics' ? <Suspense fallback={<Skeleton count={4} />}><Analytics sales={sales.data} orders={summary.data} /></Suspense> :
+    <Overview summary={summary.data} sales={sales.data} orders={orders.data?.items ?? []} farm={farm} reload={reload} />
 }
 
 export function Farmer({ page }: { page: string }) {
   const { data: farm, error, reload } = useApi<Farm>('/me/farm')
   if (error) return <Failure error={error} retry={reload} />
   if (!farm) return <Skeleton />
+  if (page === 'orders') return <Orders />
   if (page === 'storefront') return <Storefront farm={farm} reload={reload} />
   if (page === 'products' || page === 'inventory') return <Listings inventory={page === 'inventory'} farm={farm} />
   return <Performance page={page} farm={farm} />

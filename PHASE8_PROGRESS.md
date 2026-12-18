@@ -21,3 +21,11 @@ The full Java package run passed 73 tests with no errors or skips. Production gu
 Backed up the backend as `16fc5ce` and verified GitHub refs. The running lab has eight applied migrations, 26 application tables, 92 API operations and 36 visible products. Local read-only checks found no negative inventory, unresolved gallery uploads or unvalidated constraints.
 
 Reviewed the production build contexts, an isolated HTTPS Compose stack and the database backup, integrity, freshness and fresh-target restore scripts. The six Bash files pass syntax checks and SnakeYAML parsed both manifests. This Windows host lacks Docker and pg_dump. The v2 workflow now runs the container and recovery drill on an isolated Linux runner with transient credentials and no public deployment.
+
+## Browser milestone
+
+Pushed operations at `a77e847`. The hosted runner lost connectivity during checkout and the failed jobs were retried. Local Edge passed 14 journeys plus one restart, including all original tests. The page checks exercised 390, 768, 1024, 1440 and 1920 px. The 21 existing axe checks and six additional recovery checks reported no violations. The account-created toast is allowed to finish before gallery capture. Remaining work covers cross-engine results, the gallery, final release documents and hosted confirmation.
+
+## Cross-browser and container checks
+
+The backend CI passed. The [operations retry](https://github.com/LeoriZZ/AgriConnect/actions/runs/50376565994) passed the private HTTPS container and PostgreSQL restore job. Firefox 162 and WebKit 27.2 each passed five public routes at five widths. Reviewed 24 screenshots from the lab and isolated fixtures, including checkout, all workspaces and empty recovery forms. Adding a concurrent grower stock withdrawal versus checkout test to complement competing buyers and final-coupon tests.

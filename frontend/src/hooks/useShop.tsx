@@ -8,7 +8,7 @@ function useShopState() {
   const { user } = useAuth()
   const customer = user?.role === 'CUSTOMER'
   const [cart, setCart] = useState<Cart | null>(null)
-  const [wishlist, setWishlist] = useState<Product[]>([])
+  const [wishlist, setWishlist] = useState<{id:number}[]>([])
   const [loading, setLoading] = useState(customer)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -21,12 +21,12 @@ function useShopState() {
     const request = ++version.current
     return Promise.all([
       api<Cart>('/me/cart', 'GET', undefined, signal),
-      api<Product[]>('/me/wishlist', 'GET', undefined, signal),
+      api<number[]>('/me/wishlist/ids', 'GET', undefined, signal),
     ]).then(([basket, saved]) => {
       if (request !== version.current || signal?.aborted) return
       setError('')
       setCart(basket)
-      setWishlist(saved)
+      setWishlist(saved.map(id=>({id})))
     }).catch(e => {
       if (request === version.current && !signal?.aborted) setError(e instanceof Error ? e.message : 'Please try again.')
     }).finally(() => {

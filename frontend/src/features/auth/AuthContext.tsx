@@ -26,6 +26,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     function expire() {
       update(null)
       const next = location.hash.slice(1)
+      // A stale cart request may finish while opening a mail link. Never copy a secret to next.
+      if (/^(reset|verify|resend|forgot)(\?|$)/.test(next)) return
       location.hash = next.startsWith('expired') ? next : 'expired?next=' + encodeURIComponent(next)
     }
     window.addEventListener('agri:expired', expire)

@@ -33,5 +33,5 @@ export async function api<T>(path: string, method: 'GET' | 'POST' | 'PUT' | 'DEL
     const detail = problem?.errors?.[0] ?? problem?.detail
     throw new ApiError(typeof detail === 'string' ? detail : 'We couldn’t complete that request. Please try again.', response.status)
   }
-  return response.status === 204 ? null as T : response.json()
+  return response.status === 204 || response.status === 202 ? null as T : response.json()
 }

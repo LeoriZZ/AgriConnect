@@ -1,4 +1,4 @@
-# Phase 7 frontend integration checklist
+# Phase 8 frontend integration checklist
 
 Run [the writable lab](README.md#writable-local-marketplace) and open [AgriConnect](http://127.0.0.1:5175/). The [Phase 6 report](PHASE6_QA.md) distinguishes source coverage from exercised workflows.
 
@@ -17,19 +17,19 @@ Run [the writable lab](README.md#writable-local-marketplace) and open [AgriConne
 
 ## Connected operations
 
-Paths are relative to `/api/v1`. The React app calls 79 of the 81 method and path pairs in the [API reference](API_SPECIFICATION.md). The count below measures source coverage. It does not represent the number of browser tests.
+Paths are relative to `/api/v1`. The React app calls 86 of the 92 method and path pairs in the [API reference](API_SPECIFICATION.md). The count below measures source coverage. It does not represent the number of browser tests.
 
 | Area and source | Operations | Count |
 | --- | --- | ---: |
 | [Catalog](frontend/src/features/catalog) and [home](frontend/src/pages/HomePage.tsx) | GET `/categories`, `/products`, `/products/{id}`, `/farmers/{slug}`, `/farmers/{slug}/products` | 5 |
-| [Session client](frontend/src/services) and [settings](frontend/src/features/auth/AccountSettings.tsx) | GET `/auth/csrf` and `/auth/session`. POST `/auth/register`, `/auth/login` and `/auth/logout`. PUT `/auth/password`. GET and PUT `/me/profile` | 8 |
-| [Cart and wishlist](frontend/src/hooks/useShop.tsx) | GET and DELETE `/me/cart`. POST, PUT and DELETE `/me/cart/{productId}`. GET `/me/wishlist`. PUT and DELETE `/me/wishlist/{productId}` | 8 |
+| [Session client](frontend/src/services) and [settings](frontend/src/features/auth/AccountSettings.tsx) | GET `/auth/csrf` and `/auth/session`. POST `/auth/register`, `/auth/login` and `/auth/logout`. PUT `/auth/password`. GET and PUT `/me/profile`. POST `/auth/resend`, `/auth/verify`, `/auth/forgot`, `/auth/reset` | 12 |
+| [Cart and wishlist](frontend/src/hooks/useShop.tsx) | GET and DELETE `/me/cart`. POST, PUT and DELETE `/me/cart/{productId}`. GET `/me/wishlist/ids` and `/me/wishlist/page`. PUT and DELETE `/me/wishlist/{productId}` | 9 |
 | [Address book](frontend/src/features/buyer/Addresses.tsx) and [purchase requests](frontend/src/features/buyer/purchases.ts) | GET and POST `/me/addresses`. PUT and DELETE `/me/addresses/{id}`. PUT `/me/addresses/{id}/default` | 5 |
-| [Checkout](frontend/src/features/buyer/Checkout.tsx) and [history](frontend/src/features/buyer/Orders.tsx) | GET and POST `/me/orders`. GET `/me/orders/{id}`. POST `/me/orders/{id}/cancel` | 4 |
+| [Checkout](frontend/src/features/buyer/Checkout.tsx) and [history](frontend/src/features/buyer/Orders.tsx) | GET `/me/orders/page` and POST `/me/orders`. GET `/me/orders/{id}`. POST `/me/orders/{id}/cancel` | 4 |
 | [Storefront](frontend/src/features/workspace/Storefront.tsx) and [listings](frontend/src/features/workspace/Listings.tsx) | GET and PUT `/me/farm`. GET and POST `/me/products`. PUT and DELETE `/me/products/{id}`. PUT `/me/products/{id}/publication` and `/me/products/{id}/stock` | 8 |
-| [Farmer overview](frontend/src/features/workspace/Farmer.tsx), [inventory](frontend/src/features/workspace/Listings.tsx) and [fulfilment](frontend/src/features/workspace/Orders.tsx) | GET `/me/inventory`, `/me/inventory/low`, `/me/sales` and `/me/received-orders`. PUT `/me/received-orders/{id}/status` | 5 |
+| [Farmer overview](frontend/src/features/workspace/Farmer.tsx), [inventory](frontend/src/features/workspace/Listings.tsx) and [fulfilment](frontend/src/features/workspace/Orders.tsx) | GET `/me/inventory`, `/me/inventory/low`, `/me/sales` and `/me/received-orders/page`, `/me/received-orders/analytics`. PUT `/me/received-orders/{id}/status` | 6 |
 | [Administration](frontend/src/features/workspace/Admin.tsx) | GET `/admin/metrics`, `/admin/users` and `/admin/farmers`. PUT `/admin/users/{id}/status`, `/admin/farmers/{id}/verification` and `/admin/products/{id}/moderation` | 6 |
-| [Environment banner](frontend/src/App.tsx) and [directory](frontend/src/features/catalog/useFarms.ts) | GET `/environment` and `/farmers` | 2 |
+| [Environment banner](frontend/src/App.tsx) and [directory](frontend/src/features/catalog/useFarms.ts) | GET `/environment`, `/farmers` and `/farm-options` | 3 |
 | [Gallery](frontend/src/features/workspace/Uploads.tsx) and [photos](frontend/src/components/ProduceImage.tsx) | POST `/me/images`, GET `/media/{id}`, DELETE `/me/images/detached` through Products → Unused photos | 3 |
 | [Reviews](frontend/src/features/catalog/Reviews.tsx) | GET `/products/{id}/reviews`, POST, PUT and DELETE `/me/reviews/{id}` | 4 |
 | [Moderation queues](frontend/src/features/workspace/Admin.tsx) | GET `/admin/products`, GET `/admin/reviews`, PUT `/admin/reviews/{id}/moderation` | 3 |
@@ -41,20 +41,20 @@ Paths are relative to `/api/v1`. The React app calls 79 of the 81 method and pat
 
 The public routes `#seasons` and `#compare/{id}` complement the existing directory and product pages. Saved farms appear under `#account/farms`. Buyers and growers use their respective `/bulk` pages. Growers and administrators manage promotions in `/promotions` and administrators edit the calendar under `#admin/seasons`. Each role has a `/notifications` page linked from the bell.
 
-Two API-only reads remain available to other clients. `GET /health` is a readiness probe. `GET /auth/me` returns a signed-in account, while the app uses `/auth/session` to restore the current visitor and `/me/profile` to edit their details.
+Six API-only reads include the three legacy unpaged collections for wishlist, purchased and received orders, and the private operator snapshot. `GET /health` is a readiness probe. `GET /auth/me` returns a signed-in account, while the app uses `/auth/session` to restore the current visitor and `/me/profile` to edit their details.
 
 ## Integration boundaries and limitations
 
 | Area | Current behavior | Remaining work |
 | --- | --- | --- |
 | Catalog | Categories come from the active database. Normal mode starts with four. The read-only and writable demo catalogs add herbs and spices and organic produce. The seasonal section selects in-stock listings matching the regional month. Individual harvest dates remain seller declarations. | Provide broader seasonal discovery if the catalog grows. A category name does not certify a farming practice. |
-| Farmers | The directory returns visible farms with up to three product samples each, 16 farms per page. | The client gathers all pages for filtering. Consider server-side filtering for a large directory. |
+| Farmers | The directory returns visible farms with up to three product samples each, 16 farms per page. | The current page loads at most 16 sample galleries. Larger directories also fetch public metadata to keep distance calculations local. |
 | Media and reviews | Authenticated upload, ordered galleries and moderated verified reviews are connected. | Legacy listings may use local illustrations. Manual cleanup protects saved references. Verify private CDN access before public release. |
 | Cart and checkout | Prices, line subtotals, totals, availability and order IDs come from Java. Cart responses include public metadata and use a neutral fallback for withdrawn products. Unchanged retries reuse the idempotency key while the review page remains open. | After an interrupted request or page reload check order history before placing a new order. Cart contents reserve no stock. |
-| Tracking and reports | Timelines show the current status by farm. Farmers receive only their own items and no buyer address. Sales charts group delivered orders by original order date in India. | A timestamped fulfilment history, live tracking, delivery logistics and payments require separate integrations. |
+| Tracking and reports | Timelines show the current status by farm. Farmers receive only their own items and no buyer address. Sales charts group delivered portions by recorded delivery date in India. | A timestamped fulfilment history, live tracking, delivery logistics and payments require separate integrations. |
 | Inventory | Seller responses include the private threshold for every listing. Refresh stock to reconcile new orders. | No push notifications. |
 | Administration | Server-side account and farm search and dedicated hidden product and review queues support moderation recovery. | Audit records stay private. A time-series history is outside this phase. |
-| Account lifecycle | Spring manages the session in an HttpOnly cookie. Changing the password signs the account out. | Email verification, recovery and stronger administrator authentication need server support. See [security limitations](SECURITY.md#limitations-before-release). |
+| Account lifecycle | Spring manages the session in an HttpOnly cookie. Changing the password signs the account out. | Verification and reset use private mail links. Admin sign-in prompts for TOTP or a recovery code after the password challenge. See [security limitations](SECURITY.md#limitations-before-release). |
 
 ## Isolated browser test environment
 

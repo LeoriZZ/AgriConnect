@@ -11,6 +11,7 @@ import { Skeleton } from './components/Feedback'
 import { dashboard } from './services/auth'
 import { parseRoute, protectedRoles } from './utils/routes'
 
+const Recovery = lazy(() => import('./features/auth/Recovery').then(module=>({default:module.Recovery})))
 const Workspace = lazy(() => import('./features/workspace/Workspace').then(module => ({ default: module.Workspace })))
 const Buyer = lazy(() => import('./features/buyer/Buyer').then(module => ({ default: module.Buyer })))
 const Catalog = lazy(() => import('./features/catalog/Catalog').then(module => ({ default: module.Catalog })))
@@ -34,6 +35,7 @@ const Page = memo(function Page({hash}: {hash:string}) {
   if (route === 'home') return <HomePage />
   if (route === 'about') return <About />
   if (['shop','farm','farmers','product','compare','seasons'].includes(root)) return <Catalog route={route} params={params} />
+  if (['forgot','resend','verify','reset'].includes(route)) return <Recovery key={hash} route={route} token={params.get('token') || ''} />
   if (['register','login','register/farmer'].includes(route)) return <SignIn route={route} next={params.get('next') || ''} />
   if (!roles) return <Message kind={root} next={params.get('next') || undefined} />
   return <ProtectedRoute roles={[...roles]} fallback={<SignIn route="login" next={hash.slice(1)} />} denied={<Message kind="denied" />}>

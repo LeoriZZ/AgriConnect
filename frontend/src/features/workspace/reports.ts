@@ -9,7 +9,28 @@ export function inPeriod(createdAt: string, from: string, until: string) {
   return (!from || date >= from) && (!until || date <= until)
 }
 
-// The API supplies order dates only. Group by placement date in India, even on devices outside India.
+export type Summary = {
+  orders:number; pending:number
+  buckets:{day:string;status:string;orders:number;revenue:number}[]
+  top:{id:number;name:string;amount:number;lines:number}[]
+}
+
+// The server dates delivered portions by delivery, and other statuses by placement.
+export function trend(summary:Summary,daily:boolean,today=new Date()){
+  const rows=series([],daily,today)
+  for(const bucket of summary.buckets){
+    const row=rows.find(r=>r.id===bucket.day.slice(0,daily?10:7))
+    if(!row) continue
+    if(bucket.status==='DELIVERED'){
+      row.Delivered+=bucket.orders
+      row.Revenue=Math.round((row.Revenue+bucket.revenue)*100)/100
+    }else if(bucket.status==='CANCELLED') row.Cancelled+=bucket.orders
+    else row.Open+=bucket.orders
+  }
+  return rows
+}
+
+// Older in-memory report inputs use placement dates.
 export function series(orders: Order[], daily: boolean, today = new Date()) {
   const now = new Date(key.format(today) + 'T00:00:00Z')
   if (!daily) now.setUTCDate(1)

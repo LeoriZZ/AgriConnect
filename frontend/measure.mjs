@@ -5,7 +5,7 @@ import { mkdirSync } from 'node:fs'
 import assert from 'node:assert/strict'
 
 const label = process.argv[2] === 'before' ? 'before' : 'after'
-const out = '../.local/p7-' + label
+const out = '../.local/p8-' + label
 mkdirSync(out, {recursive:true})
 const origin = 'http://127.0.0.1:5177/'
 const host = await preview({preview:{host:'127.0.0.1', port:5177, strictPort:true,
@@ -52,7 +52,7 @@ try {
   const browser = await ({firefox,webkit}[smoke]||chromium).launch(smoke?{}:{channel:'msedge'})
   try {
     console.log(browser.version())
-    for(const [name,route,selector] of [['home','','.ag-card'],['shop','#shop','.ag-card'],['season','#seasons','h1']]){
+    for(const [name,route,selector] of [['home','','.ag-card'],['shop','#shop','.ag-card'],['season','#seasons','h1'],...(smoke?[['forgot','#forgot','input[name=email]'],['login','#login','input[name=password]']]:[])]){
       for (const width of smoke?[390,768,1024,1440,1920]:[1440,390]){
         const rows=[]
         for(let i=0;i<(smoke?1:width===390?1:6);i++) rows.push(await visit(browser,width,name,route,selector,!smoke&&i===0))

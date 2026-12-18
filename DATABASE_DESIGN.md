@@ -109,3 +109,22 @@ Orders with a coupon foreign key are the redemption ledger. A partial index supp
 [V6](backend/src/main/resources/db/migration/V6__media_lifecycle.sql) preserves all 23 tables. The new `uploaded_images.pending` flag defaults to false for existing rows. Pending rows cannot be attached or read. The `image_owner_age` index supports bounded owner-scoped scans. `gallery_storage_reference` supports the anti-join across all gallery states. A gallery storage key can also represent bundled artwork, so the ownership lock and reference check apply at the service boundary. Other database writers must follow the same protocol.
 
 Eligibility uses the **original upload time**. After 24 hours an unattached key becomes eligible immediately upon removal from its last saved listing. No job runs automatically. Bytes and the database cannot commit atomically. A retry completes cleanup after an interrupted deletion. Keep the configured provider and its dedicated directory or cloud account stable across restarts.
+
+## V7 and V8 · 26 application tables
+
+~~~mermaid
+erDiagram
+  USERS ||--o{ ACCOUNT_LINKS : requests
+  USERS ||--o| ADMIN_FACTORS : enrolls
+  ADMIN_FACTORS ||--o{ RECOVERY_CODES : protects
+  USERS ||--o| FARMER_PROFILES : operates
+  FARMER_PROFILES ||--o{ UPLOADED_IMAGES : owns
+  FARMER_PROFILES ||--o{ ORDER_ITEMS : delivers
+  ORDERS ||--|{ ORDER_ITEMS : contains
+~~~
+
+[V7](backend/src/main/resources/db/migration/V7__account_safety.sql) adds nullable `users.email_verified_at`, one digest per user and purpose in `account_links`, encrypted seeds and the last accepted step in `admin_factors`, and hashed single-use `recovery_codes`. Earlier addresses start unverified. All three tables have foreign keys with cascading removal on deletion of their parent.
+
+[V8](backend/src/main/resources/db/migration/V8__bounded_reads.sql) adds `order_items.delivered_at` and `uploaded_images.size_bytes`. Unknown historical dates remain null. Old images without measured sizes count as 5 MiB apiece against quotas. New normalized images count actual JPEG bytes. Pending and detached images count until cleanup succeeds. Each quota check locks the owning farm before insertion.
+
+The new indexes serve recent wishes per buyer, descending purchase IDs per buyer, seller portions by order and recent public samples by farm. Page sizes are 10 orders, 12 saved products and 16 farm previews. Aggregates respect seller ownership and discount snapshots. V1 through V6 remain unchanged. Flyway history is excluded from application counts. Restore a consistent snapshot for rollback and preserve the MFA encryption key separately.

@@ -38,7 +38,7 @@ function ProfileForm({ account }: { account: Account }) {
   return <form onSubmit={submit}>
     <div className="settings-intro">
       <UserRound size={22} />
-      <div><strong>{account.email}</strong><p>Member since {date(account.createdAt)}</p></div>
+      <div><strong>{account.email}</strong><p>Member since {date(account.createdAt)}</p>{account.emailVerified ? <small>Email verified</small> : <a href="#resend">Verify email</a>}</div>
     </div>
     <label>Full name<input name="fullName" autoComplete="name" maxLength={100} value={name}
       onChange={event => setName(event.target.value)} required disabled={busy} /></label>

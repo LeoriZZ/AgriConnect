@@ -3,9 +3,10 @@ import { ArrowRight, ShoppingBag } from 'lucide-react'
 import { Dialog } from '../../components/Dialog'
 import { api } from '../../services/api'
 import { date, money, unit } from '../../utils/format'
-import type { Order, OrderStatus } from '../../types/api'
+import type { Page, Order, OrderStatus } from '../../types/api'
 import { Badge, Empty, Head, label, Pager, SearchBox, useAction } from './ui'
-import { inPeriod } from './reports'
+import { useApi } from '../../hooks/useApi'
+import { Failure, Skeleton } from '../../components/Feedback'
 import { canCancel, next, statuses } from './actions'
 
 const actions: Partial<Record<OrderStatus, string>> = {
@@ -70,16 +71,16 @@ export function OrderTable({ orders, reload }: { orders: Order[]; reload: () => 
   </>
 }
 
-export function Orders({ orders, reload }: { orders: Order[]; reload: () => void }) {
+export function Orders() {
   const [from,setFrom] = useState('')
   const [until,setUntil] = useState('')
   const [filter, setFilter] = useState('')
   const [query, setQuery] = useState('')
   const [page, setPage] = useState(0)
-  const matches = orders.filter(order => inPeriod(order.createdAt,from,until) && (!filter || order.status === filter) &&
-    (order.id.includes(query.toLowerCase().replace(/^#/, '')) ||
-      order.items.some(item => item.name.toLowerCase().includes(query.toLowerCase()))))
-  const rows = matches.slice(page * 10, (page + 1) * 10)
+  const params=new URLSearchParams({q:query,status:filter,from,until,page:String(page)})
+  const {data,error,loading,reload}=useApi<Page<Order>>('/me/received-orders/page?'+params)
+  const rows=data?.items ?? []
+  const filtered=!!(query || filter || from || until)
   return <>
     <Head title="Orders" sub="Review and fulfil the items supplied by your farm." />
     <section className="ws-card">
@@ -95,11 +96,11 @@ export function Orders({ orders, reload }: { orders: Order[]; reload: () => void
         <label className="ws-date">Through<input type="date" min={from} value={until} onChange={e=>{setPage(0);setUntil(e.target.value)}}/></label>
         {(from || until) && <button className="ws-link" onClick={()=>{setPage(0);setFrom('');setUntil('')}}>Clear dates</button>}
       </div>
-      {from && until && from>until ? <p role="alert" className="ws-line">Choose an end date on or after the start date.</p> : rows.length ? <OrderTable orders={rows} reload={reload} /> :
-        <Empty icon={ShoppingBag} title={orders.length ? 'No matching orders' : 'No orders yet'}>
-          {orders.length ? 'Try a different search or status.' : 'Orders for your products will appear here.'}
+      {from && until && from>until ? <p role="alert" className="ws-line">Choose an end date on or after the start date.</p> : error ? <Failure error={error} retry={reload}/> : loading ? <Skeleton/> : rows.length ? <OrderTable orders={rows} reload={reload} /> :
+        <Empty icon={ShoppingBag} title={filtered ? 'No matching orders' : 'No orders yet'}>
+          {filtered ? 'Try a different search or status.' : 'Orders for your products will appear here.'}
         </Empty>}
-      <Pager page={page} total={matches.length} size={10} set={setPage} />
+      <Pager page={page} total={data?.total ?? 0} size={10} set={setPage} />
     </section>
   </>
 }

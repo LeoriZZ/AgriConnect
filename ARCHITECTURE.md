@@ -35,7 +35,7 @@ The package root is `backend/src/main/java/in/agriconnect`.
 
 In `market`, `MarketApi` and `AccountApi` define request and response records. Package-private entities and repositories keep persistence details inside the module. `CatalogService` manages product metadata, archive, stock, storefronts and reports. `BasketService` manages selections and delivery address reads. `OrderService` handles checkout and fulfilment. `Rules` owns arithmetic, measurement and state transitions. `MediaService` validates uploads and writes normalized JPEGs through `ImageStorage`. PostgreSQL stores ownership and gallery references. `ReviewController` checks delivered purchases and manages customer feedback and moderation.
 
-Spring Data provides parameterized queries, entity graphs and specification-based pagination. Aggregate counts, delivered revenue and deterministic locks use JDBC on the same transactional datasource. Product images load in batches of 50. Order histories fetch lines and seller information together. Controllers receive DTOs built inside transaction boundaries. Open-in-view is disabled. Histories and wishlists still need pagination before large-scale use.
+Spring Data provides parameterized queries, entity graphs and specification-based pagination. Aggregate counts, delivered revenue and deterministic locks use JDBC on the same transactional datasource. Product images load in batches of 50. Order histories fetch lines and seller information together. Controllers receive DTOs built inside transaction boundaries. Open-in-view is disabled. Customer and seller history select ten scoped IDs before hydrating order graphs. Wishlist pages fetch twelve products. The heart indicator requests just IDs.
 
 ## Checkout
 
@@ -112,9 +112,9 @@ The frontend includes cookies on every API request and fetches a CSRF token befo
 
 ### Data presentation
 
-[Farm discovery](frontend/src/features/catalog/useFarms.ts) requests pages of 16 public farms. Each page includes up to three recent listings per farm. A lateral SQL query selects IDs and a batch read loads the products. The client shares the result between cards and filters. Cart lines now carry the public listing's quantity, farmer slug and first photo. Withdrawn lines retain their totals and receive null listing metadata.
+[Farm discovery](frontend/src/features/catalog/useFarms.ts) requests pages of 16 public farms. Each page includes up to three recent listings per farm. A lateral SQL query selects IDs and a batch read loads the products. The client shares the first page. For larger directories it reads filter metadata separately and fetches galleries for the current selection. Location sorting stays in the browser. Cart lines now carry the public listing's quantity, farmer slug and first photo. Withdrawn lines retain their totals and receive null listing metadata.
 
-The farmer overview reads inventory and delivered sales reports. Charts aggregate the signed-in farm’s order portions by their original order date in India. The API exposes current status and creation time. It does not supply delivery timestamps or a history of status changes. The public verification label comes from the storefront response. The API computes public review counts and averages from non-hidden rows. Reviews use delivered order items to authorize writes. The SPA displays per-product reviews without customer identifiers.
+The farmer overview reads inventory and delivered sales reports. PostgreSQL groups delivered portions by their recorded delivery date in India and other statuses by placement date. Older undated deliveries count toward lifetime results only. The report includes six calendar months of buckets and the five best sellers. The public verification label comes from the storefront response. The API computes public review counts and averages from non-hidden rows. Reviews use delivered order items to authorize writes. The SPA displays per-product reviews without customer identifiers.
 
 ### Photos and reviews
 
@@ -147,3 +147,21 @@ The React entry uses local fonts and CSS keyframes. Home asks for four available
 [ProductionDatabase](backend/src/main/java/in/agriconnect/config/ProductionDatabase.java) checks the effective production datasource URL before Hibernate or Flyway connects. The [production profile](backend/src/main/resources/application-prod.yml) enables ECS console logs, compression above 2 KB for JSON and graceful shutdown. Hikari starts with one idle connection, a default maximum of ten and a three-second acquisition timeout.
 
 [MediaService](backend/src/main/java/in/agriconnect/market/MediaService.java) records a pending upload before storage I/O. Successful writes make it attachable. The listing transaction locks its ownership row for share. Cleanup claims eligible rows under an exclusive lock, checks references in a fresh statement, then commits the pending state before deleting bytes. A failed external delete leaves a retryable, inaccessible key. See [V6](DATABASE_DESIGN.md#v6-photo-lifecycle).
+
+## Phase 8 trust boundaries
+
+~~~mermaid
+flowchart LR
+  B[Browser] -->|HTTPS| C[Caddy and Vite build]
+  C -->|private network| J[Spring Security and controllers]
+  J --> D[Transactional services]
+  D -->|verified TLS| P[(PostgreSQL 17)]
+  D -->|owner checked| I[(Private photos)]
+  D -->|after commit| M[AccountMail]
+  M -->|STARTTLS in prod| S[SMTP relay]
+  M -->|dev only| L[Local mailbox]
+  P -->|pg_dump| F[Checked archive]
+  F --> R[(New recovery database)]
+~~~
+
+The browser submits password and second-factor proof together. No authenticated session is created on a challenge. [Operations](backend/src/main/java/in/agriconnect/health/Operations.java) generates new correlation IDs and counts throttles, failures and requests without storing bodies or URLs. Read-only public catalog projections join current stock, published review aggregates and photo arrays. The existing JPA specifications handle advanced filters and owner queries. No response cache can hide stock changes. See [release gates](PRODUCTION_READINESS.md).

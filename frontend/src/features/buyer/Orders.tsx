@@ -4,7 +4,8 @@ import { Dialog } from '../../components/Dialog'
 import { Failure, Skeleton, toast } from '../../components/Feedback'
 import { useApi } from '../../hooks/useApi'
 import { useShop } from '../../hooks/useShop'
-import type { Order, OrderStatus } from '../../types/api'
+import { Paging } from '../../components/Paging'
+import type { Page, Order, OrderStatus } from '../../types/api'
 import { date, money, unit } from '../../utils/format'
 import { Delivery, Empty, FarmHeading } from './BuyerUI'
 import { cancelOrder, failureMessage, orders } from './purchases'
@@ -50,9 +51,10 @@ export function OrderList({ entries }: { entries: Order[] }) {
 }
 
 export function History() {
-  const { data, error, reload } = useApi<Order[]>(orders)
+  const [page,setPage]=useState(0)
+  const { data, error, reload } = useApi<Page<Order>>(orders+'/page?page='+page)
   return <div className="by-panel">
-    {error ? <Failure error={error} retry={reload} /> : !data ? <Skeleton /> : <OrderList entries={data} />}
+    {error ? <Failure error={error} retry={reload} /> : !data ? <Skeleton /> : <><OrderList entries={data.items} /><Paging page={page} total={data.total} size={data.size} set={setPage}/></>}
   </div>
 }
 

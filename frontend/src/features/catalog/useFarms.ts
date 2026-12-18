@@ -25,15 +25,14 @@ async function reload() {
   try {
     const previews = new Map<string, Product[]>()
     const farms: Farm[] = []
-    for (let page = 0; ; page++) {
-      const result = await api<Page<{farm: Farm; samples: Product[]}>>('/farmers?page=' + page)
-      for (const {farm,samples} of result.items) {
-        farms.push(farm)
-        previews.set(farm.slug, samples)
-      }
-      if (!result.items.length || (page + 1) * result.size >= result.total) break
+    const result = await api<Page<{farm: Farm; samples: Product[]}>>('/farmers?page=0')
+    for (const {farm,samples} of result.items) {
+      farms.push(farm)
+      previews.set(farm.slug, samples)
     }
-    publish({ farms, previews, loading: false, error: '' })
+    // Larger catalogues need the filter options, not every page of product galleries.
+    const options=result.total>result.items.length ? await api<Farm[]>('/farm-options') : farms
+    publish({ farms:options, previews, loading: false, error: '' })
   } catch {
     publish({ ...empty, loading: false, error: 'Could not load farms. Please try again.' })
   } finally {

@@ -2,22 +2,22 @@
 
 Default local base `http://127.0.0.1:8080/api/v1`. JSON bodies use Content-Type application/json. All amounts are INR. All requests use the methods below. GET and DELETE take no body. State-changing methods with no input also take no body.
 
-The writable lab base is `http://127.0.0.1:8182/api/v1`. The OpenAPI description includes 81 operations. The browser uses 79. GET `/health` and GET `/auth/me` are intentionally available to other clients.
+The writable lab base is `http://127.0.0.1:8182/api/v1`. The OpenAPI description includes 92 operations. The SPA calls 86. Three legacy list reads remain for existing clients, alongside health, auth/me and operator diagnostics.
 
 ## Access and session lifecycle
 
 Use [Swagger UI](http://127.0.0.1:8080/swagger-ui/index.html) and [OpenAPI JSON](http://127.0.0.1:8080/v3/api-docs) only in loopback development. Start the standard launcher without arguments. Demo mode provides fictional read-only listings and disables registration. X-Demo-Actor has been retired. Use [SECURITY.md](SECURITY.md) for the authentication model, administrator creation and limitations.
 
 1. Execute GET /auth/csrf. Retain the AGRISESSION cookie. For every POST, PUT or DELETE send the returned token in X-CSRF-TOKEN. Swagger supplies an input for this header.
-2. Register a customer or farmer. Sign in with POST /auth/login. The server discards the anonymous session and sets a new HttpOnly cookie. Obtain a fresh token after login. Keep one browser session per identity.
+2. Register a customer or farmer. Verify email in production. Sign in with POST /auth/login. The server discards the anonymous session and sets a new HttpOnly cookie. Obtain a fresh token after login. Keep one browser session per identity.
 3. GET /auth/session restores the current account after refresh. For protected routes, expect 401 if the session is missing or revoked and 403 for an incorrect role or missing CSRF token.
 4. POST /auth/logout invalidates the session. Request a new token for the next sign-in. Clients must include credentials on cross-origin requests.
 
 | Method | Path | Body and result |
 | --- | --- | --- |
 | GET | /auth/csrf | Public, 200 object with token |
-| POST | /auth/register | Public, registration body → 201 account. The browser follows this with login. |
-| POST | /auth/login | Public, email and password → 200 account and new session |
+| POST | /auth/register | Dev returns 201 and an account. Production returns empty 202 for new and duplicate submissions. |
+| POST | /auth/login | Email, password and optional factor. A valid first factor can return 409 requesting an authenticator or recovery code. Resubmit all fields for 200 and a new session. |
 | GET | /auth/session | 200 account or 204 for a visitor |
 | GET | /auth/me | Signed in, 200 account |
 | POST | /auth/logout | CSRF required, 204 session ended |
@@ -38,7 +38,7 @@ Registration example with placeholders. Replace the placeholders locally. Use an
 }
 ~~~
 
-Login accepts only email and password. New passwords must match confirmation and have 15–128 characters. Names require 1–100 nonblank characters, email is trimmed, lowercased and limited to 254 characters, and optional phone accepts 10–15 digits with an optional leading plus. Use CUSTOMER or FARMER at registration. An ADMIN requires explicit console setup. Role, email, account status and verification fields cannot be changed through profile updates.
+Login accepts email, password and optional `factor` for admin sign-in. New passwords must match confirmation and have 15–128 characters. Names require 1–100 nonblank characters, email is trimmed, lowercased and limited to 254 characters, and optional phone accepts 10–15 digits with an optional leading plus. Use CUSTOMER or FARMER at registration. An ADMIN requires explicit console setup. Role, email, account status and verification fields cannot be changed through profile updates.
 
 ~~~json
 {"id":42,"fullName":"Sample Grower","email":"grower@example.invalid","phone":null,"role":"FARMER","status":"ACTIVE","createdAt":"2026-12-16T10:00:00Z"}
@@ -275,3 +275,21 @@ Example problem response
 ~~~
 
 Development CORS defaults to http://localhost:5173 and http://127.0.0.1:5173. The [frontend integration checklist](FRONTEND_INTEGRATION.md) maps the browser workflows to these operations and identifies API-only reads.
+
+## Phase 8 additions
+
+Every write still requires a session CSRF token. Account responses include `emailVerified`. Requests have a fresh `X-Request-ID` response header. Tokens and credentials belong only in POST bodies. The login challenge creates no authenticated session.
+
+| Method and route | Input and behavior |
+| --- | --- |
+| POST /auth/resend and /auth/forgot | Public `email`. Empty 202 for eligible and unknown addresses, 429 when limited. |
+| POST /auth/verify | Public `token` and registration `password`. Empty 204 on success. |
+| POST /auth/reset | Public `token`, `password` and `confirmation`. Empty 204, all earlier sessions revoked. Invalid or expired proof returns 400. |
+| GET /me/orders/page | Buyer. Zero-based `page` with 10 entries. |
+| GET /me/received-orders/page | Seller. Ten per page. Optional `q`, `status`, `from` and `until` filter order ID or product, status and inclusive Indian placement dates. |
+| GET /me/received-orders/analytics | Seller totals, pending count, dated status buckets and top five products. Lines expose nullable `deliveredAt`. |
+| GET /me/wishlist/page and /me/wishlist/ids | Buyer. Twelve products per page or an array of product IDs for saved state. |
+| GET /farm-options | Public storefront metadata without galleries. Existing GET /farmers also accepts up to 16 selected `slugs`. |
+| GET /admin/operations | Admin only. Request, error and throttle counters, Hikari active, maximum and waiting counts, and disk usable bytes. |
+
+Paged responses include `items`, `page`, `size` and `total`. Use [lab OpenAPI](http://127.0.0.1:8182/v3/api-docs) for DTO schemas.

@@ -3,17 +3,16 @@ import {
   BarChart, Bar, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from 'recharts'
 import { ChartNoAxesCombined, IndianRupee, Package, ShoppingBag } from 'lucide-react'
-import type { Order } from '../../types/api'
 import { money } from '../../utils/format'
 import type { Sales } from './types'
 import { CardTitle, Empty, Head, Metric } from './ui'
-import { bestSellers, series } from './reports'
+import { trend, type Summary } from './reports'
 
 const axis = new Intl.NumberFormat('en-IN', {notation:'compact'})
 
-export function SalesChart({ orders, revenue = false }: { orders: Order[]; revenue?: boolean }) {
+export function SalesChart({ orders, revenue = false }: { orders: Summary; revenue?: boolean }) {
   const [daily, setDaily] = useState(!revenue)
-  const rows = series(orders, daily)
+  const rows = trend(orders, daily)
   const delivered = rows.reduce((sum,r)=>sum+r.Delivered,0)
   const active = rows.some(r => revenue ? r.Delivered : r.Delivered + r.Open + r.Cancelled)
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -30,11 +29,12 @@ export function SalesChart({ orders, revenue = false }: { orders: Order[]; reven
       <strong>{money(rows.reduce((sum,r)=>sum+r.Revenue,0))}</strong>
       <span>from {delivered} delivered {delivered===1?'order':'orders'} in this period</span>
     </div>}
+    <p className="ws-line">Deliveries use the recorded delivery date. Open and cancelled orders use placement dates. Undated deliveries appear in lifetime totals only.</p>
     {!active ? <Empty icon={ChartNoAxesCombined} title={revenue ? 'No delivered sales in this period' : 'No orders in this period'}>
-      {orders.length ? 'Try another date range.' : 'This chart will fill in as customers order your products.'}
+      {orders.orders ? 'Try another date range.' : 'This chart will fill in as customers order your products.'}
     </Empty> : <>
       <div className="ws-legend">
-        {revenue ? <span>By original order date · INR</span> :
+        {revenue ? <span>By delivery date · INR</span> :
           <><span>Delivered</span><span>Open</span><span>Cancelled</span></>}
       </div>
       <figure className="ws-chart" aria-label={title + (daily ? " · last seven days" : " · last six months")}>
@@ -64,8 +64,8 @@ export function SalesChart({ orders, revenue = false }: { orders: Order[]; reven
   </section>
 }
 
-export function Analytics({ sales, orders }: { sales: Sales; orders: Order[] }) {
-  const products = bestSellers(orders)
+export function Analytics({ sales, orders }: { sales: Sales; orders: Summary }) {
+  const products = orders.top
   return <>
     <Head title="Analytics" sub="Lifetime totals for items delivered by your farm." />
     <div className="ws-metrics ws-three">

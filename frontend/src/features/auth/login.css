@@ -28,3 +28,8 @@
   .login-form{gap:14px}
   .login-photo:after{background:linear-gradient(0deg,#05241842,transparent)}
 }
+.access-links,.access-back{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.access-links{justify-content:space-between}
+.access-back{justify-content:center;min-height:44px}
+.link-result p{margin-top:18px}
+.login-form label output{font-weight:400;color:var(--muted)}
