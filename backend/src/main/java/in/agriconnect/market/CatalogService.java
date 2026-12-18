@@ -37,14 +37,20 @@ class CatalogService {
 
     record FarmPreview(Storefront farm,List<ProductView> samples) {}
 
-    Results<FarmPreview> directory(int page) {
+    List<Storefront> options() {
+        return queries.directory(0,List.of(),true).stream().map(MarketQueries.Preview::farm).toList();
+    }
+
+    Map<Long,ProductView> cards(List<Long> ids) { return queries.cards(ids); }
+
+    Results<FarmPreview> directory(int page,List<String> slugs) {
+        if(slugs.size()>16) throw invalid("Select up to 16 farms.");
         if (page<0 || page>100000) throw invalid("Invalid page.");
-        var rows = queries.directory(page);
+        var rows = queries.directory(page,slugs,false);
         var ids = rows.stream().flatMap(r -> r.ids().stream()).toList();
-        var byFarm = products.findAllByIdInOrderById(ids).stream().filter(Product::visible)
-            .collect(java.util.stream.Collectors.toMap(Product::getId,p -> p));
+        var byFarm = cards(ids);
         var previews = rows.stream().map(row -> new FarmPreview(row.farm(),
-            row.ids().stream().map(byFarm::get).filter(Objects::nonNull).map(Product::view).toList())).toList();
+            row.ids().stream().map(byFarm::get).filter(Objects::nonNull).toList())).toList();
         return new Results<>(previews,page,16,rows.isEmpty()?0:rows.getFirst().total());
     }
 
@@ -101,6 +107,10 @@ class CatalogService {
         };
         int page = Objects.requireNonNullElse(filter.page(), 0);
         int size = Objects.requireNonNullElse(filter.size(), 20);
+        if(!mine && !hidden && farmer==null && filter.q()==null && filter.category()==null &&
+                filter.minPrice()==null && filter.maxPrice()==null && !Boolean.FALSE.equals(filter.available())
+                && (filter.sort()==null || filter.sort()==SortBy.NEWEST))
+            return queries.latest(page,size,Boolean.TRUE.equals(filter.available()));
         var result = products.findAll(spec, PageRequest.of(page, size, order.and(Sort.by("id").descending())));
         return new Results<>(result.map(Product::view).getContent(), page, size, result.getTotalElements());
     }

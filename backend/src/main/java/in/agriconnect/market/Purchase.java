@@ -63,8 +63,9 @@ class OrderItem extends RecordTime {
     BigDecimal discount=BigDecimal.ZERO;
     @Enumerated(EnumType.STRING)
     Status status;
+    java.time.Instant deliveredAt;
 
     OrderLine view() {
-        return new OrderLine(productId, farmer.slug, name, unit, quantity, price, subtotal.subtract(discount), discount, status);
+        return new OrderLine(productId, farmer.slug, name, unit, quantity, price, subtotal.subtract(discount), discount, status, deliveredAt);
     }
 }

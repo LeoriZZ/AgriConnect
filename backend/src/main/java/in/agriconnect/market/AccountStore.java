@@ -22,16 +22,16 @@ public class AccountStore {
         return id;
     }
 
-    record Credentials(long id, Role role, long version, String hash, boolean enabled) {
+    record Credentials(long id, Role role, long version, String hash, boolean enabled, boolean verified) {
         @Override public String toString() { return "[credentials]"; }
     }
 
     Optional<Credentials> credentials(String email) {
         return db.sql("""
-                select id,role,auth_version,password_hash,enabled from users
+                select id,role,auth_version,password_hash,enabled,email_verified_at is not null from users
                 where lower(email)=? and not demo and password_hash is not null
                 """).param(email).query((rs,n) -> new Credentials(rs.getLong(1), Role.valueOf(rs.getString(2)),
-                        rs.getLong(3), rs.getString(4), rs.getBoolean(5))).optional();
+                        rs.getLong(3), rs.getString(4), rs.getBoolean(5),rs.getBoolean(6))).optional();
     }
 
     public boolean current(long id, String role, long version) {
@@ -44,7 +44,7 @@ public class AccountStore {
     UserView user(long id) {
         return db.sql("""
                 select id,full_name,email,phone,role,
-                    case when enabled then 'ACTIVE' else 'SUSPENDED' end as status,created_at
+                    case when enabled then 'ACTIVE' else 'SUSPENDED' end as status,created_at,email_verified_at is not null as email_verified
                 from users where id=? and not demo
                 """).param(id).query(UserView.class).optional().orElseThrow(() -> MarketException.missing("Account"));
     }
@@ -77,11 +77,13 @@ public class AccountStore {
         db.sql("update customer_profiles set display_name=? where user_id=?").params(input.fullName().strip(),id).update();
     }
 
-    void changePassword(long id, long version, String hash) {
+    @org.springframework.transaction.annotation.Transactional
+    public void changePassword(long id, long version, String hash) {
         int changed = db.sql("""
                 update users set password_hash=?,password_changed_at=now(),auth_version=auth_version+1
                 where id=? and enabled and auth_version=?
                 """).params(hash,id,version).update();
         if (changed != 1) throw MarketException.forbidden();
+        db.sql("delete from account_links where user_id=? and purpose='reset'").param(id).update();
     }
 }

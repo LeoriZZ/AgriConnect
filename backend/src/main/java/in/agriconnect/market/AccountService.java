@@ -16,8 +16,12 @@ class AccountService {
     private final LoginLimits limits;
     private final RuntimeMode mode;
     private final String dummy;
+    private final AccountLinks links;
+    private final AdminFactors factors;
 
-    AccountService(AccountStore accounts, PasswordEncoder passwords, LoginLimits limits, RuntimeMode mode) {
+    AccountService(AccountStore accounts, PasswordEncoder passwords, LoginLimits limits, RuntimeMode mode, AccountLinks links, AdminFactors factors) {
+        this.links=links;
+        this.factors=factors;
         this.accounts = accounts;
         this.passwords = passwords;
         this.limits = limits;
@@ -37,9 +41,16 @@ class AccountService {
         limits.registration(ip);
         Role role = Role.valueOf(input.role().name());
         String name = input.fullName().strip();
-        long id = accounts.create(name,input.email(),input.phone(),hash(input.password(),input.confirmation()),role);
+        String encoded=hash(input.password(),input.confirmation());
+        long id;
+        try { id=accounts.create(name,input.email(),input.phone(),encoded,role); }
+        catch(MarketException ex) {
+            if(mode.development() || ex.status()!=org.springframework.http.HttpStatus.CONFLICT) throw ex;
+            return null;
+        }
         accounts.createProfile(id,role,name);
-        return accounts.user(id);
+        links.issue(id,input.email(),"verify");
+        return mode.development() ? accounts.user(id) : null;
     }
 
     Identity login(Login input, String ip) {
@@ -47,8 +58,10 @@ class AccountService {
         var row = accounts.credentials(input.email());
         boolean valid = passwords.matches(input.password(),row.map(AccountStore.Credentials::hash).orElse(dummy));
         if (!valid || row.isEmpty() || !row.get().enabled()) throw unauthorized();
-        limits.success(ip,input.email());
         var user = row.get();
+        if (!mode.development() && !user.verified()) throw unauthorized();
+        if (user.role()==Role.ADMIN) factors.check(user.id(),input.factor());
+        limits.success(ip,input.email());
         return new Identity(user.id(),user.role().name(),user.version());
     }
 
@@ -63,8 +76,10 @@ class AccountService {
     public void change(PasswordChange input, String ip) {
         var identity = Identity.current();
         String email = current().email();
-        var checked = login(new Login(email,input.currentPassword()),ip);
-        if (!checked.equals(identity)) throw forbidden();
+        limits.reserve(ip,email);
+        var row=accounts.credentials(email).orElseThrow(MarketException::unauthorized);
+        if (!passwords.matches(input.currentPassword(),row.hash())) throw unauthorized();
+        limits.success(ip,email);
         if (input.password().equals(input.currentPassword())) throw invalid("Choose a different password.");
         accounts.changePassword(identity.id(),identity.version(),hash(input.password(),input.confirmation()));
     }

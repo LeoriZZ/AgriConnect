@@ -24,7 +24,7 @@ class AdminRepository {
         long total = db.sql("select count(*)" + where).params(params).query(Long.class).single();
         var users = db.sql("""
                 select id,full_name,email,phone,role,
-                    case when enabled then 'ACTIVE' else 'SUSPENDED' end as status,created_at
+                    case when enabled then 'ACTIVE' else 'SUSPENDED' end as status,created_at,email_verified_at is not null as email_verified
                 """ + where + " order by id limit :size offset :start").params(params)
                 .param("size",size).param("start",page*size).query(UserView.class).list();
         return new Results<>(users,page,size,total);

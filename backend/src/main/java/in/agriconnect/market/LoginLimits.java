@@ -21,6 +21,14 @@ class LoginLimits {
         }
     }
 
+    synchronized void link(String ip, String target) {
+        refresh();
+        if (attempts.size() >= 30000 || attempts.getOrDefault("links:"+ip,0) >= 30
+                || attempts.getOrDefault("link:"+target,0) >= 4) throw MarketException.limited();
+        attempts.merge("links:"+ip,1,Integer::sum);
+        attempts.merge("link:"+target,1,Integer::sum);
+    }
+
     synchronized void registration(String ip) {
         refresh();
         String key = "registration:" + ip;

@@ -8,6 +8,6 @@ import org.springframework.boot.security.autoconfigure.UserDetailsServiceAutoCon
 public class AgriConnectApplication {
     public static void main(String[] args) {
         var context = SpringApplication.run(AgriConnectApplication.class, args);
-        if (java.util.Arrays.asList(args).contains("--setup-admin")) context.close();
+        if (java.util.Arrays.stream(args).anyMatch(a -> a.equals("--setup-admin") || a.equals("--enroll-admin"))) context.close();
     }
 }

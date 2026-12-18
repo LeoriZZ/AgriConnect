@@ -54,6 +54,97 @@ class AccountIT extends IsolatedDatabase {
         }
     }
 
+    @Test void diagnosticsArePrivateAndUseFreshRequestIds() throws Exception {
+        var c=account("ADMIN");
+        var response=c.raw("GET","/admin/operations",null,false);
+        assertEquals(200,response.statusCode());
+        assertTrue(json.readTree(response.body()).get("usableBytes").asLong()>0);
+        var id=response.headers().firstValue("X-Request-ID").orElseThrow();
+        assertNotEquals(id,c.raw("GET","/health",null,false).headers().firstValue("X-Request-ID").orElseThrow());
+        account("CUSTOMER").call("GET","/admin/operations",null,403);
+    }
+
+    private String link(String email, String purpose) throws Exception {
+        var dir=java.nio.file.Path.of("target/mail",SCHEMA);
+        try(var files=java.nio.file.Files.list(dir)) {
+            for(var file:files.toList()) {
+                var text=java.nio.file.Files.readString(file);
+                if(text.startsWith("To: "+email+"\n") && text.contains("#"+purpose+"?token=")) {
+                    java.nio.file.Files.delete(file);
+                    return text.split("token=")[1].strip();
+                }
+            }
+        }
+        throw new AssertionError("Missing local message");
+    }
+
+    @Test void verificationRequiresPasswordExpiresAndRotates() throws Exception {
+        String email=email(), pass=secret();
+        var c=anonymous();
+        c.call("POST","/auth/register",registration(email,pass,"CUSTOMER"),201);
+        String old=link(email,"verify");
+        c.call("POST","/auth/resend",body("email",email),202);
+        String fresh=link(email,"verify");
+        c.call("POST","/auth/verify",body("token",old,"password",pass),400);
+        c.call("POST","/auth/verify",body("token",fresh,"password",secret()),400);
+        c.call("POST","/auth/verify",body("token",fresh,"password",pass),204);
+        c.call("POST","/auth/verify",body("token",fresh,"password",pass),400);
+        assertTrue(c.signIn(email,pass).get("emailVerified").asBoolean());
+    }
+
+    @Test void resetConsumesOnlyValidLinkAndRevokesAllSessions() throws Exception {
+        String email=email(), pass=secret(), next=secret();
+        var a=anonymous();
+        var b=anonymous();
+        a.call("POST","/auth/register",registration(email,pass,"CUSTOMER"),201);
+        long id=a.signIn(email,pass).get("id").asLong();
+        b.signIn(email,pass);
+        var c=anonymous();
+        c.call("POST","/auth/forgot",body("email",email),202);
+        String expired=link(email,"reset");
+        db.update("update account_links set expires_at=now()-interval '1 second' where user_id=?",id);
+        c.call("POST","/auth/reset",body("token",expired,"password",next,"confirmation",next),400);
+        c.call("POST","/auth/forgot",body("email",email),202);
+        String proof=body("token",link(email,"reset"),"password",next,"confirmation",next);
+        c.call("POST","/auth/reset",proof,204);
+        c.call("POST","/auth/reset",proof,400);
+        for (var session:java.util.List.of(a,b)) session.call("GET","/me/profile",null,401);
+        c.call("POST","/auth/login",body("email",email,"password",pass),401);
+        c.signIn(email,next);
+    }
+
+    @Test void recoveryDoesNotRevealUnknownAddressAndLimitsResends() throws Exception {
+        var c=anonymous();
+        var input=body("email",email());
+        for(String route: java.util.List.of("/auth/resend","/auth/forgot")) {
+            for(int i=0;i<4;i++) assertNull(c.call("POST",route,input,202));
+            c.call("POST",route,input,429);
+        }
+    }
+
+    @Autowired in.agriconnect.market.AdminFactors factors;
+    @Test void secondFactorRequiredAfterEnrollmentWithOneUseRecovery() throws Exception {
+        String email=email(),pass=secret();
+        long id=accounts.provisionAdmin(email,encoder.encode(pass));
+        var c=anonymous();
+        c.signIn(email,pass);
+        byte[] seed=new java.security.SecureRandom().generateSeed(20);
+        long now=System.currentTimeMillis()/30000;
+        var codes=factors.enroll(id,seed,in.agriconnect.market.AdminFactors.code(seed,now));
+        c.call("GET","/admin/users",null,401);
+        c=anonymous();
+        c.call("POST","/auth/login",body("email",email,"password",pass),409);
+        c.call("GET","/admin/users",null,401);
+        String totp=body("email",email,"password",pass,"factor",in.agriconnect.market.AdminFactors.code(seed,now+1));
+        c.call("POST","/auth/login",totp,200);
+        c=anonymous();
+        c.call("POST","/auth/login",totp,401);
+        var proof=body("email",email,"password",pass,"factor",codes.getFirst());
+        c.call("POST","/auth/login",proof,200);
+        anonymous().call("POST","/auth/login",proof,401);
+        assertEquals(7,db.queryForObject("select count(*) from recovery_codes where user_id=?",Integer.class,id));
+    }
+
     private String email() { return UUID.randomUUID() + "@test.invalid"; }
     private String secret() { return UUID.randomUUID().toString(); }
     private String body(Object... entries) {

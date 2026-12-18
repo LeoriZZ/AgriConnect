@@ -23,7 +23,8 @@ public final class AccountApi {
     }
 
     public record Login(@NotBlank @Size(max=254) String email,
-            @JsonProperty(access=JsonProperty.Access.WRITE_ONLY) @NotNull @Size(max=128) String password) {
+            @JsonProperty(access=JsonProperty.Access.WRITE_ONLY) @NotNull @Size(max=128) String password,
+            @Size(max=32) String factor) {
         public Login { email = normalize(email); }
         @Override public String toString() { return "[login]"; }
     }
@@ -42,7 +43,7 @@ public final class AccountApi {
     public record Profile(@NotBlank @Size(max=100) String fullName,
                           @Pattern(regexp="[+]?[0-9]{10,15}") String phone) {}
     public record UserView(long id, String fullName, String email, String phone, Role role, Status status,
-                           Instant createdAt) {}
+                           Instant createdAt, boolean emailVerified) {}
     public record AddressInput(@NotBlank @Size(max=100) String recipient, @NotBlank @Size(max=180) String line1,
             @NotBlank @Size(max=80) String city, @NotBlank @Size(max=80) String state,
             @NotNull @Pattern(regexp="[1-9][0-9]{5}") String pin) {}

@@ -68,8 +68,9 @@ public class SecurityConfig {
             .addFilterBefore(new SessionCheck(accounts), AuthorizationFilter.class)
             .authorizeHttpRequests(routes -> routes
                 .requestMatchers(HttpMethod.GET, "/api/v1/seasons","/api/v1/harvest","/api/v1/compare/*","/api/v1/health", "/api/v1/categories", "/api/v1/auth/csrf", "/api/v1/auth/session",
-                        "/api/v1/farmers","/api/v1/environment","/api/v1/media/*","/api/v1/products/*/reviews", "/api/v1/products", "/api/v1/products/*", "/api/v1/farmers/*", "/api/v1/farmers/*/products").permitAll()
-                .requestMatchers(HttpMethod.POST,"/api/v1/auth/login","/api/v1/auth/register").permitAll()
+                        "/api/v1/farm-options","/api/v1/farmers","/api/v1/environment","/api/v1/media/*","/api/v1/products/*/reviews", "/api/v1/products", "/api/v1/products/*", "/api/v1/farmers/*", "/api/v1/farmers/*/products").permitAll()
+                .requestMatchers(HttpMethod.POST,"/api/v1/auth/login","/api/v1/auth/register",
+                        "/api/v1/auth/resend","/api/v1/auth/forgot","/api/v1/auth/verify","/api/v1/auth/reset").permitAll()
                 .requestMatchers(HttpMethod.GET,"/swagger-ui.html","/swagger-ui/**","/v3/api-docs","/v3/api-docs/**")
                     .access((auth,ctx) -> new AuthorizationDecision(mode.docs(ctx.getRequest())))
                 .requestMatchers("/api/v1/auth/me","/api/v1/auth/password","/api/v1/me/profile","/api/v1/me/notifications/**").authenticated()

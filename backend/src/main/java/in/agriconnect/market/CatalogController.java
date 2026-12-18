@@ -15,9 +15,13 @@ public class CatalogController {
     CatalogController(CatalogService service) { this.service = service; }
 
     @GetMapping("/farmers")
-    public Results<CatalogService.FarmPreview> directory(@RequestParam(defaultValue="0") int page) {
-        return service.directory(page);
+    public Results<CatalogService.FarmPreview> directory(@RequestParam(defaultValue="0") int page,
+            @RequestParam(defaultValue="") List<String> slugs) {
+        return service.directory(page,slugs);
     }
+
+    @GetMapping("/farm-options")
+    public List<Storefront> options() { return service.options(); }
 
     @GetMapping("/environment")
     public java.util.Map<String,Boolean> environment() { return service.environment(); }

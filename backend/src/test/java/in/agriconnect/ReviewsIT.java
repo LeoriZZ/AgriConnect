@@ -12,6 +12,59 @@ class ReviewsIT extends ApiFixture {
         {"rating":5,"message":"Excellent condition"}
         """;
 
+    @Test void scopedPagesIncludeDeliveryAndExcludeOtherSellers() throws Exception {
+        long id=create(FARM,"Unique melon","21","19");
+        for(int n=0;n<11;n++) {
+            add(A,id,"1");
+            call(A,"POST",ORDERS,checkout(A),200);
+        }
+        deliver(A,id);
+        assertEquals(10,get(A,ORDERS+"/page").get("items").size());
+        assertTrue(get(A,ORDERS+"/page?page=1").get("items").size()>=2);
+        assertEquals(12,get(FARM,RECEIVED+"/page?q=melon").get("total").asInt());
+        var line=get(FARM,RECEIVED+"/page?q=melon&status=DELIVERED").get("items").get(0);
+        assertTrue(line.get("items").get(0).hasNonNull("deliveredAt"));
+        assertTrue(line.get("delivery").isNull());
+        assertEquals(0,get(OTHER,RECEIVED+"/page?q=melon").get("total").asInt());
+        assertTrue(get(FARM,RECEIVED+"/analytics").get("buckets").size()>0);
+        call(B,"GET",RECEIVED+"/analytics",null,403);
+        call(A,"GET",ORDERS+"/page?page=-1",null,400);
+        call(OTHER,"GET",RECEIVED+"/page?from=x",null,400);
+    }
+
+    @Test void wishlistPagesAndDirectorySelections() throws Exception {
+        for(var item:get(null,"/products?size=13").get("items"))
+            call(A,"PUT",WISH+"/"+item.get("id").asLong(),null,204);
+        assertEquals(12,get(A,WISH+"/page").get("items").size());
+        assertEquals(1,get(A,WISH+"/page?page=1").get("items").size());
+        assertEquals(13,get(A,WISH+"/ids").size());
+        assertEquals(0,get(B,WISH+"/ids").size());
+        String slug=get(null,"/farm-options").get(0).get("slug").asString();
+        assertEquals(1,get(null,"/farmers?slugs="+slug).get("items").size());
+        assertTrue(get(null,"/farmers?page=1").get("items").isEmpty());
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired org.springframework.web.context.WebApplicationContext context;
+
+    @Test void quotaCountsPendingBytesAndOnlyTheOwner() throws Exception {
+        long owner=db.queryForObject("select id from users where email='grower-b@demo.invalid'",Long.class);
+        long version=db.queryForObject("select auth_version from users where id=?",Long.class,owner);
+        String key="uploads/"+java.util.UUID.randomUUID();
+        db.update("insert into uploaded_images(storage_key,farmer_id,size_bytes,pending) values(?,?,104857600,true)",key,owner);
+        var mvc=org.springframework.test.web.servlet.setup.MockMvcBuilders.webAppContextSetup(context)
+                .apply(org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity()).build();
+        var bytes=new java.io.ByteArrayOutputStream();
+        javax.imageio.ImageIO.write(new java.awt.image.BufferedImage(16,16,1),"png",bytes);
+        var photo=new org.springframework.mock.web.MockMultipartFile("file","test.png","image/png",bytes.toByteArray());
+        var auth=new in.agriconnect.security.Identity(owner,"FARMER",version).authenticated();
+        var result=mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart("/api/v1/me/images")
+                .file(photo).with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
+                .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication(auth)))
+                .andReturn().getResponse();
+        assertEquals(409,result.getStatus());
+        assertTrue(result.getContentAsString().contains("quota"));
+    }
+
     private void deliver(String buyer, long id) throws Exception {
         add(buyer,id,"1");
         String order=call(buyer,"POST",ORDERS,checkout(buyer),200).get("id").asString();

@@ -33,7 +33,7 @@ public class RuntimeMode {
         }
     }
 
-    boolean development() { return dev; }
+    public boolean development() { return dev; }
     public boolean lab() { return lab; }
     public boolean demo() { return demo; }
 

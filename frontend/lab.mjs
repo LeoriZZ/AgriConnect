@@ -10,7 +10,8 @@ import { resolve } from 'node:path'
 import { createServer } from 'vite'
 import pg from 'pg'
 
-const testing = process.argv.includes('--test')
+const load = process.argv.includes('--load')
+const testing = load || process.argv.includes('--test')
 const schema = testing ? 'it_lab_'+randomUUID().replaceAll('-','') : 'agri_lab'
 const root = resolve('../.local',schema)
 const port = testing ? 5176 : 5175
@@ -43,9 +44,9 @@ let server, java
 async function start() {
   java = spawn('java',['-jar',jar,'--server.port='+apiPort,'--server.servlet.session.cookie.name=AGRILAB'+port],{
     cwd:'../backend',stdio:'inherit',env:{...process.env,...env,...credentials,DEV_SCHEMA:schema,AGRI_LAB:'true',
-      SPRING_PROFILES_ACTIVE:'dev',DEMO_MODE:'false',DEV_ORIGINS:ui,IMAGE_STORAGE:'local',IMAGE_DIR:root+'/uploads'}})
+      SPRING_PROFILES_ACTIVE:'dev',DEMO_MODE:'false',DEV_ORIGINS:ui,MAIL_DIR:root+'/mail',IMAGE_STORAGE:'local',IMAGE_DIR:root+'/uploads'}})
   java.on('error',e=>{console.error(e.message)})
-  for(let i=0;i<150;i++){
+  for(let i=0;i<300;i++){
     if(java.exitCode!==null || !java.pid) break
     await delay(500)
     const response=await fetch(api+'/environment').catch(()=>null)
@@ -61,6 +62,10 @@ process.on('SIGINT',()=>void stop())
 process.on('SIGTERM',()=>void stop())
 try {
   await start()
+  if(load) {
+    const { benchmark } = await import('./benchmark.mjs')
+    await benchmark(db, schema, api)
+  } else {
   server=await createServer({cacheDir:'node_modules/.vite-'+port,server:{host:'127.0.0.1',port,strictPort:true}})
   await server.listen()
   console.log('Local fictional marketplace',ui,'Credentials',file)
@@ -74,10 +79,14 @@ try {
         stdio:'inherit',env:{...process.env,LAB_TEST_ROOT:root}})
       if((await once(proc,'exit'))[0]!==0) throw Error('Browser tests failed')
     }
-    await run('journey')
-    await stop()
-    await start()
-    await run('restart')
+    if(process.argv.includes('--recovery')) await run('keyboard recovery')
+    else {
+      await run('journey')
+      await stop()
+      await start()
+      await run('restart')
+    }
+  }
   }
 } finally {
   await server?.close()
@@ -87,6 +96,12 @@ try {
     rmSync(file,{force:true})
     rmSync(jar,{force:true})
     rmSync(root+'/state.json',{force:true})
+    rmSync(root+'/mfa.key',{force:true})
+    const mail=root+'/mail'
+    if(existsSync(mail)){
+      for(const name of readdirSync(mail)) if(/^[0-9a-f-]{36}\.txt$/.test(name)) rmSync(mail+'/'+name)
+      rmdirSync(mail)
+    }
     const uploads=root+'/uploads'
     if(existsSync(uploads)){
       for (const name of readdirSync(uploads)) if(/^[0-9a-f-]{36}\.jpg$/.test(name)) rmSync(uploads+'/'+name)

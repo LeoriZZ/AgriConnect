@@ -17,12 +17,18 @@ import static in.agriconnect.market.MarketException.*;
 @Service
 class MediaService {
     private final JdbcClient db;
+    private final int maxFiles;
+    private final long maxBytes;
+    private final java.util.concurrent.Semaphore decoders = new java.util.concurrent.Semaphore(2);
     private final ImageStorage storage;
     private final org.springframework.transaction.support.TransactionTemplate transactions;
 
     MediaService(JdbcClient db, Environment env, org.springframework.transaction.PlatformTransactionManager tx) {
         transactions = new org.springframework.transaction.support.TransactionTemplate(tx);
         this.db = db;
+        maxFiles=env.getProperty("PHOTO_LIMIT",Integer.class,200);
+        maxBytes=env.getProperty("PHOTO_BYTES",Long.class,104857600L);
+        if(maxFiles<1 || maxBytes<1) throw new IllegalStateException("Invalid photo quota");
         storage = switch (env.getProperty("IMAGE_STORAGE","local")) {
             case "cloudinary" -> new CloudImages(env.getRequiredProperty("CLOUDINARY_CLOUD_NAME"),
                 env.getRequiredProperty("CLOUDINARY_API_KEY"),env.getRequiredProperty("CLOUDINARY_API_SECRET"));
@@ -64,9 +70,20 @@ class MediaService {
         if (file.isEmpty() || file.getSize()>5242880) throw invalid("Choose a photo up to 5 MB.");
         String id = UUID.randomUUID().toString();
         try (var input=file.getInputStream()) {
-            var jpeg = normalize(input);
-            db.sql("insert into uploaded_images(storage_key,farmer_id,pending) values(?,?,true)")
-                .params("uploads/"+id,farmer).update();
+            if(!decoders.tryAcquire()) throw conflict("Photo processing is busy. Try again shortly.");
+            byte[] jpeg;
+            try { jpeg=normalize(input); }
+            finally { decoders.release(); }
+            transactions.executeWithoutResult(tx -> {
+                db.sql("select user_id from farmer_profiles where user_id=? for update").param(farmer).query(Long.class).single();
+                boolean full=db.sql("""
+                    select count(*)>=? or coalesce(sum(coalesce(size_bytes,5242880)),0)+?>?
+                    from uploaded_images where farmer_id=?
+                    """).params(maxFiles,jpeg.length,maxBytes,farmer).query(Boolean.class).single();
+                if(full) throw conflict("Photo quota reached. Clean up unused uploads or contact support.");
+                db.sql("insert into uploaded_images(storage_key,farmer_id,pending,size_bytes) values(?,?,true,?)")
+                    .params("uploads/"+id,farmer,jpeg.length).update();
+            });
             storage.write(id,jpeg);
         } catch (IOException | org.springframework.web.client.RestClientException e) {
             throw conflict("Unable to store this photo. Please retry.");

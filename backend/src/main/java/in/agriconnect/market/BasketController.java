@@ -34,6 +34,12 @@ public class BasketController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void clear() { baskets.clear(); }
 
+    @GetMapping("/wishlist/page")
+    public Results<ProductView> saved(@RequestParam(defaultValue="0") int page) { return baskets.saved(page); }
+
+    @GetMapping("/wishlist/ids")
+    public List<Long> savedIds() { return baskets.savedIds(); }
+
     @GetMapping("/wishlist")
     public List<ProductView> wishlist() { return baskets.wishlist(); }
 

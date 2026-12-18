@@ -15,6 +15,9 @@ abstract class IsolatedDatabase {
 
     @DynamicPropertySource
     static void isolated(DynamicPropertyRegistry properties) {
+        String key = java.util.Base64.getEncoder().encodeToString(new java.security.SecureRandom().generateSeed(32));
+        properties.add("MFA_KEY", () -> key);
+        properties.add("MAIL_DIR", () -> "target/mail/" + SCHEMA);
         properties.add("IMAGE_STORAGE", () -> "local");
         properties.add("IMAGE_DIR", () -> "target/test-images/" + SCHEMA);
         properties.add("spring.flyway.schemas", () -> SCHEMA);

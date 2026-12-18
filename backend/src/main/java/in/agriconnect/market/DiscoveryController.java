@@ -59,8 +59,7 @@ public class DiscoveryController {
              and p.published and not p.moderated and not p.archived and f.verified and u.enabled
             order by (i.available_qty>0) desc,p.id limit ? offset ?
             """).params(month,family,family,crop,crop,size,page*size).query(Long.class).list();
-        var found=products.findAllByIdInOrderById(ids).stream().filter(Product::visible)
-            .collect(java.util.stream.Collectors.toMap(Product::getId,Product::view));
+        var found=catalog.cards(ids);
         return ids.stream().map(found::get).filter(Objects::nonNull).toList();
     }
 

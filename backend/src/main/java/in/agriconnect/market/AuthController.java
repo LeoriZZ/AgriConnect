@@ -25,9 +25,10 @@ public class AuthController {
     public Token csrf(CsrfToken token) { return new Token(token.getToken()); }
 
     @PostMapping("/auth/register")
-    @ResponseStatus(HttpStatus.CREATED)
-    public UserView register(@Valid @RequestBody Register input, HttpServletRequest request) {
-        return service.register(input, request.getRemoteAddr());
+    public org.springframework.http.ResponseEntity<UserView> register(@Valid @RequestBody Register input, HttpServletRequest request) {
+        var result = service.register(input, request.getRemoteAddr());
+        return result==null ? org.springframework.http.ResponseEntity.accepted().build()
+                : org.springframework.http.ResponseEntity.status(HttpStatus.CREATED).body(result);
     }
 
     @PostMapping("/auth/login")

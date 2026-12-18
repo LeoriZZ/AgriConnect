@@ -62,7 +62,7 @@ public final class MarketApi {
     public record Checkout(@NotNull @Positive Long addressId, @NotNull UUID idempotencyKey, @Pattern(regexp="[A-Z0-9_-]{3,24}") String coupon) {}
     public record Transition(@NotNull Status status) {}
     public record OrderLine(long productId, String farmer, String name, Unit unit, BigDecimal quantity,
-                            BigDecimal price, BigDecimal subtotal, BigDecimal discount, Status status) {}
+                            BigDecimal price, BigDecimal subtotal, BigDecimal discount, Status status, Instant deliveredAt) {}
     public record OrderView(UUID id, Instant createdAt, List<OrderLine> items, BigDecimal total,
                             BigDecimal activeTotal, Status status, Shipping delivery, String coupon, BigDecimal discount) {}
     public record Storefront(String slug, String farmName, String district, boolean verified, boolean demo,

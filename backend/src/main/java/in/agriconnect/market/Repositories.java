@@ -75,10 +75,16 @@ interface Wishes extends JpaRepository<WishlistItem, Long> {
         select p from WishlistItem w join w.product p join fetch p.inventory
         join fetch p.category join fetch p.farmer f join fetch f.user where w.customer.id = :customer order by w.id desc
         """)
-    List<Product> saved(long customer);
+    List<Product> saved(long customer,org.springframework.data.domain.Pageable page);
+    long countByCustomerId(long customer);
+    @Query("select w.product.id from WishlistItem w where w.customer.id=:customer")
+    List<Long> ids(long customer);
 }
 
 interface Orders extends JpaRepository<Purchase, Long> {
+    @EntityGraph(attributePaths = {"shipping", "items.farmer"})
+    List<Purchase> findByIdInOrderByIdDesc(List<Long> ids);
+
     @EntityGraph(attributePaths = {"shipping", "items.farmer"})
     Optional<Purchase> findByCustomerIdAndIdempotencyKey(long customer, UUID key);
 

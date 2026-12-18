@@ -93,6 +93,17 @@ class OrderService {
         return view(order, null);
     }
 
+    Results<OrderView> page(int page, boolean received, String q, String status, String from, String until) {
+        if(page<0 || page>100000 || q.length()>120) throw invalid("Invalid order filter.");
+        Farmer seller=received ? actor.farmer() : null;
+        var ids=queries.orderPage(page,received,seller==null ? actor.customer().id : seller.id,q,status,from,until);
+        var rows=ids.items().isEmpty() ? List.<OrderView>of() :
+                orders.findByIdInOrderByIdDesc(ids.items()).stream().map(o->view(o,seller)).toList();
+        return new Results<>(rows,page,10,ids.total());
+    }
+
+    MarketQueries.Analytics analytics() { return queries.analytics(actor.farmer().id); }
+
     List<OrderView> history() {
         return orders.findByCustomerIdOrderByIdDesc(actor.customer().id).stream().map(o -> view(o, null)).toList();
     }
@@ -140,7 +151,11 @@ class OrderService {
             var quantities = items.stream().collect(java.util.stream.Collectors.toMap(i -> i.productId, i -> i.quantity));
             for (Product p : listings) p.restore(quantities.get(p.getId()));
         }
-        items.forEach(i -> i.status = status);
+        var now=java.time.Instant.now();
+        items.forEach(i -> {
+            i.status=status;
+            if(status==Status.DELIVERED) i.deliveredAt=now;
+        });
         inbox.status(order.id,status.name());
         if(status==Status.CANCELLED) items.stream().map(i->i.farmer.id).distinct().forEach(id->
             inbox.send(id,"Order cancelled · "+order.publicId.toString().substring(0,8),"farmer/orders"));

@@ -70,8 +70,17 @@ class BasketService {
     }
 
     List<ProductView> wishlist() {
-        return wishes.saved(actor.customer().id).stream().map(Product::view).toList();
+        return wishes.saved(actor.customer().id,org.springframework.data.domain.Pageable.unpaged()).stream().map(Product::view).toList();
     }
+
+    Results<ProductView> saved(int page) {
+        if (page<0 || page>100000) throw invalid("Invalid page.");
+        long id=actor.customer().id;
+        var items=wishes.saved(id,org.springframework.data.domain.PageRequest.of(page,12));
+        return new Results<>(items.stream().map(Product::view).toList(),page,12,wishes.countByCustomerId(id));
+    }
+
+    List<Long> savedIds() { return wishes.ids(actor.customer().id); }
 
     void save(long id) {
         var buyer = actor.customer();
