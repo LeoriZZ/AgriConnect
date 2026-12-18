@@ -15,3 +15,9 @@ The isolated Playwright recovery test now passes, including keyboard navigation,
 ## Backend milestone
 
 The full Java package run passed 73 tests with no errors or skips. Production guards, account and token lifecycle, MFA, private operations, ownership, pagination and media quotas passed. Node passed 33 tests, lint, type checking and build. The workload and lab launcher use isolated schemas and generated local secrets. Final browser regression is running. Bash syntax and local YAML parsing passed for the upcoming operations milestone.
+
+## Operations milestone
+
+Backed up the backend as `16fc5ce` and verified GitHub refs. The running lab has eight applied migrations, 26 application tables, 92 API operations and 36 visible products. Local read-only checks found no negative inventory, unresolved gallery uploads or unvalidated constraints.
+
+Reviewed the production build contexts, an isolated HTTPS Compose stack and the database backup, integrity, freshness and fresh-target restore scripts. The six Bash files pass syntax checks and SnakeYAML parsed both manifests. This Windows host lacks Docker and pg_dump. The v2 workflow now runs the container and recovery drill on an isolated Linux runner with transient credentials and no public deployment.

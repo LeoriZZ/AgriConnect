@@ -26,3 +26,7 @@ target/
 credentials.json
 uploads/
 .vercel/
+ops/tls/
+ops/backups/
+*.sql.gz
+*.eml

@@ -1,0 +1,28 @@
+http://127.0.0.1:8090 {
+    root * /srv
+    file_server
+}
+
+{$SITE_HOST} {
+    encode zstd gzip
+    header {
+        -Server
+        Strict-Transport-Security "max-age=31536000"
+        X-Content-Type-Options nosniff
+        Referrer-Policy no-referrer
+        Permissions-Policy "camera=(), microphone=(), geolocation=()"
+        Content-Security-Policy "default-src 'self'; object-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
+    }
+    handle /api/v1/* {
+        request_body {
+            max_size 6MB
+        }
+        reverse_proxy api:8080
+    }
+    handle {
+        root * /srv
+        header /assets/* Cache-Control "public,max-age=31536000,immutable"
+        header /index.html Cache-Control "no-cache"
+        file_server
+    }
+}
