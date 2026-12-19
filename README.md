@@ -1,169 +1,188 @@
 # AgriConnect 2.0
 
-AgriConnect connects Karnataka farms with households. Customers can discover growers, compare harvests and order from several farms in one checkout. Farmers manage their storefront, listings, inventory and deliveries. Administrators review farms, accounts and public listings.
+**A farm-to-household marketplace for Karnataka.** AgriConnect brings seasonal discovery, direct ordering and grower operations into one web application. Buyers can compare equivalent produce, check out across farms and follow fulfilment. Growers and administrators manage listings, inventory, orders and marketplace approvals.
 
-![AgriConnect marketplace](docs/phase8/home-1440.jpg)
+![AgriConnect homepage with produce from Karnataka](docs/portfolio/home-desktop.webp)
 
-[Five-minute demo](DEMO_GUIDE.md) · [Screenshot gallery](PHASE8_QA.md#gallery) · [Architecture](ARCHITECTURE.md) · [Database diagram](DATABASE_DESIGN.md) · [API](API_SPECIFICATION.md) · [Recovery](BACKUP_RESTORE.md)
+[![v2 checks](https://github.com/LeoriZZ/AgriConnect/actions/workflows/v2-ci.yml/badge.svg?branch=v2)](https://github.com/LeoriZZ/AgriConnect/actions/workflows/v2-ci.yml?query=branch%3Av2)
+![Java 21](https://img.shields.io/badge/Java-21-25382D)
+![Spring Boot 4](https://img.shields.io/badge/Spring_Boot-4-25382D)
+[![MIT License](https://img.shields.io/badge/License-MIT-25382D)](LICENSE)
 
-The Phase 8 interface uses React, TypeScript and Vite. The Java 21 Spring Boot API manages sessions, authorization, inventory, totals and order transactions in PostgreSQL. The [frontend integration checklist](FRONTEND_INTEGRATION.md) maps each page to the API and lists remaining work.
+[Quick start](#quick-start) · [Screenshots](docs/GALLERY.md) · [Architecture](#architecture) · [Verification](#verification) · [Documentation](docs/README.md)
 
-See [Phase 8 QA](PHASE8_QA.md), [production readiness](PRODUCTION_READINESS.md) and the [deployment and recovery plan](DEPLOYMENT.md). CI on `v2` runs tests only. Production deployment remains a separate decision.
+## The problem and the approach
 
-Earlier results include [Phase 7 QA](PHASE7_QA.md), [Phase 6 results and screenshots](PHASE6_QA.md), [Phase 5 tests](PHASE5_QA.md) and [Phase 4 gallery](PHASE4_QA.md).
+Shoppers need enough context to compare listings and judge whether a crop is actually available. Growers need a way to update stock and receive orders without losing track of their own portion of a multi-farm sale. AgriConnect combines storefronts, seasonal guidance and harvest dates with a Java checkout service that treats current stock, historical prices and grower access as database concerns.
 
-**Local demonstration only.** Placing an order saves it and updates stock. AgriConnect does not collect payment or arrange physical delivery.
+The project has three goals. Make local produce easier to discover and compare, give growers and marketplace administrators clear tools for their work, and demonstrate how Java, React and PostgreSQL support the same transaction from browser to database.
 
-The v2 branch contains the new application. The original mini project is in [legacy](legacy/README.md) on this branch and at the root of main. The two applications both default to port 8080. Run one at a time.
+| Role | What they can do |
+| --- | --- |
+| Customer | Browse the calendar, compare prices by variety and unit, follow farms, save produce, request bulk quotes, apply discounts and review delivered purchases. |
+| Farmer | Publish a storefront after approval, manage listings and photos, record harvest and stock data, quote for bulk requests, fulfil orders and review delivery-based sales. |
+| Administrator | Review farms, moderate listings and reviews, manage users, edit seasonal reference data, manage marketplace promotions and read operational metrics. |
 
-## What to explore
+| Marketplace | Mobile product detail |
+| --- | --- |
+| ![Marketplace with product and grower filters](docs/portfolio/shop-desktop.webp) | ![Product details on mobile](docs/portfolio/detail-mobile.webp) |
 
-- Buyers can search for growers, compare like-for-like produce, request quotes, use promotions, check out across farms and review delivered products.
-- Farmers control harvest information, galleries, availability, sales, quotations and fulfilment. Administrators manage approvals, moderation, seasonal guidance and marketplace promotions.
-- Spring Security protects role boundaries and sessions. Production requires verified email and administrator MFA. Development uses a private local mailbox. See [identity controls](SECURITY.md).
-- Flyway manages eight PostgreSQL migrations. The Java services combine JPA with targeted SQL for stock locks, public product cards, paged history and delivery reports. See [Java OOP examples](DEMO_GUIDE.md#java-concepts-to-point-out).
+[View the desktop and mobile gallery](docs/GALLERY.md)
 
-## Writable local marketplace
+## Architecture
 
-On the prepared Windows machine use one PowerShell window.
+| Layer | Technology and responsibility |
+| --- | --- |
+| Browser | React, TypeScript and Vite for storefronts, checkout and role dashboards |
+| API | Java 21, Spring Boot 4, Spring Security, Spring Data JPA and JDBC |
+| Database | PostgreSQL 17 and eight Flyway migrations for marketplace data, accounts and operations |
+| Quality | JUnit, real PostgreSQL integration tests, Node tests, Playwright, axe and GitHub Actions |
+| Operations | Caddy, Docker Compose, readiness checks and scripted PostgreSQL backup verification |
 
-```powershell
-Set-Location D:\javam
-.\start-api.cmd lab
-```
-
-Wait for the local marketplace message and open [AgriConnect](http://127.0.0.1:5175/). This starts PostgreSQL if needed, packages Spring Boot, starts it on 8182 and runs Vite on 5175. Stop both app processes with Ctrl+C. The portable database continues to run. On a fresh checkout follow the dependency and database steps below first, including `npm.cmd ci` in `frontend`.
-
-Only the explicit `lab` mode initializes the writable `agri_lab` schema. It starts with 36 fictional listings, six approved farms, six categories, two buyers and an administrator. The banner marks this environment. No orders, ratings or revenue are seeded. Registration, approval, images, orders and reviews persist locally. Real credentials and personal information should stay out of this demo.
-
-**Accounts.** Register a new customer or farmer, or read the generated sign-ins privately from `D:\javam\.local\agri_lab\credentials.json`. The starter accounts are `admin@demo.invalid`, `buyer-a@demo.invalid`, `buyer-b@demo.invalid` and `grower-a@demo.invalid` through `grower-f@demo.invalid`. Keep this ignored file private. It contains initial passwords only. Changing one does not update the file. A missing file for an existing lab stops startup to prevent a silent account reset.
-
-**Try the complete flow.** Use separate browser profiles for the customer, seller and administrator. Submit a new storefront and add a draft with a photo. Approve it under Farmer reviews, publish the listing, then buy it from the customer profile. Advance the seller order through delivery. The buyer can then review the product, and the administrator can moderate that feedback. Moderated listings are recoverable under Moderation → Hidden listings.
-
-## Agricultural features
-
-- Open [In season](http://127.0.0.1:5175/#seasons) for typical Karnataka harvest windows. A calendar entry does not promise stock. The [reference notes](PHASE6_QA.md#seasonal-sources) describe the sources.
-- Search [Our farmers](http://127.0.0.1:5175/#farmers) by public name, location, specialty and in-stock category. Nearby search requires a manually chosen reference point and a farm that has shared an approximate area. Follow a storefront to save it in your account.
-- Find Yelakki Bananas in the lab. Under **Farm to door**, compare prices per kilogram or 500 g. Farmers edit crop, variety and harvest notes inside the listing editor.
-- Request a bulk quote, then sign in as the listing’s grower in another profile. Respond under **Bulk requests**. Acceptance records an agreement only. No stock, order, payment or delivery is created.
-- A grower can create a code for their produce. An administrator can create marketplace codes and maintain harvest months. Apply a code at checkout. Discounts and remaining uses are checked again when placing the order.
-- In **Farmer → Products → Unused photos**, check for unreferenced uploads older than 24 hours. Save any open edits first. Confirmation permanently removes up to five eligible photos. Gallery images on saved drafts, hidden and archived products are protected.
-- The bell opens your notifications. Refresh the list for recent activity.
-
-## Windows quick start on the prepared workstation
-
-The prepared workspace has its own JDK 21, PostgreSQL 17.12 cluster and generated development password. The backend launcher detects them and a cached Maven distribution. Open two PowerShell windows. If the servers are already running, go directly to [Swagger UI](http://127.0.0.1:8080/swagger-ui/index.html) or [AgriConnect](http://127.0.0.1:5173/). Stop the API before rebuilding the executable JAR on Windows.
-
-**API**
-
-```powershell
-Set-Location D:\javam
-.\start-api.cmd
-```
-
-**UI**
-
-```powershell
-Set-Location D:\javam\frontend
-npm.cmd run dev
-```
-
-Open [AgriConnect](http://127.0.0.1:5173/) after both processes start. The prepared setup uses loopback ports 5173 for Vite, 8080 for Spring and 55432 for the portable database. Use `127.0.0.1` consistently across the UI and API so session cookies work.
-
-| Local mode | API command from `D:\javam` | What to expect |
-| --- | --- | --- |
-| Writable demo | `.\start-api.cmd lab` | The `agri_lab` schema combines the fictional catalog with authenticated shopping, selling and administration. The launcher includes the UI on port 5175. |
-| Accounts and orders | `.\start-api.cmd` | The `public` schema starts with four categories. Products appear once approved farmers publish them. |
-| Read-only catalog | `.\start-api.cmd demo` | The isolated `agri_demo` schema contains six categories, 36 products, six fictional farms and two fictional buyers. Registration and demo account login are disabled. |
-
-Stop the API with Ctrl+C before switching modes, then refresh the website. Stop any separately launched frontend with Ctrl+C. The launcher selects the development profile. The JAR defaults to production when started directly. The portable database keeps its files under the ignored `.local` directory. Stop it separately from the project root.
-
-```powershell
-& .\.local\node_modules\@embedded-postgres\windows-x64\native\bin\pg_ctl.exe -D .local\pgdata -m fast -w stop
-```
-
-## Fresh checkout on Windows
-
-Install JDK 21, Maven 3.9, Node.js 24 LTS or compatible newer Node, npm and Docker Desktop with Compose v2. Set JAVA_HOME to the JDK and put Maven and Node on PATH. This example uses a new checkout of the v2 files and an empty database. Use the existing checkout instructions above if .env already exists.
-
-```powershell
-Set-Location D:\javam
-if (Test-Path .env) { throw 'Existing .env found. Keep your existing credentials.' }
-$bytes = New-Object byte[] 32
-[System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
-$password = [Convert]::ToBase64String($bytes)
-(Get-Content .env.example) -replace '^POSTGRES_PASSWORD=$', "POSTGRES_PASSWORD=$password" | Set-Content .env -Encoding ascii
-docker compose up -d --wait db
-npm.cmd ci --prefix frontend
-.\start-api.cmd
-```
-
-In the second window, run the UI commands above. Compose publishes PostgreSQL on loopback port 5433 by default. Use `docker compose stop db` to stop it while preserving the volume. A native PostgreSQL 17 installation works too. Create a dedicated empty database with a local role that owns its schema, then set POSTGRES_DB, POSTGRES_USER, POSTGRES_PASSWORD and POSTGRES_PORT in .env. Use plain KEY=value lines. Start the API from the backend directory when running manually so Spring resolves ../.env.
-
-## Try a full order locally
-
-1. In normal mode open [registration](http://127.0.0.1:5173/#register) and select Customer or Farmer. Use a unique email for each local test account, a full name and a password-manager-generated passphrase of 15–128 characters. Phone is optional. There are no shared passwords.
-2. After automatic sign-in, reload to check session restoration. Use the account menu to sign out or switch to a separate browser profile for each role.
-3. To create an administrator, stop the API with Ctrl+C if it is running in your terminal. In an interactive PowerShell window run `.\start-api.cmd admin` from the root. Enter a new email and use the hidden password prompts. The command exits after setup. Start the API again. If the server is already running elsewhere and the JAR has been built, use the direct command below to avoid rebuilding a locked JAR.
-4. As a farmer, complete [Storefront](http://127.0.0.1:5173/#farmer/storefront) and submit it for review. As an administrator, open [Farmer reviews](http://127.0.0.1:5173/#admin/farmers), expand the application, review the details and record a decision with a reason.
-5. As the approved farmer, use [Products](http://127.0.0.1:5173/#farmer/products) to publish a draft or add an in-stock listing. Choose an illustration from the local library if one matches the product.
-6. As a customer, open the [marketplace](http://127.0.0.1:5173/#shop), choose a listing, add it to the cart and proceed to checkout. Save a test delivery address, review the quantities and total, then choose **Place demo order**. The Java server checks stock and calculates the final amount.
-7. In [farmer orders](http://127.0.0.1:5173/#farmer/orders), advance the order through the allowed fulfilment stages. In [customer orders](http://127.0.0.1:5173/#account/orders), open the corresponding order and choose **Refresh status** to see each farm’s progress. Delivered items count toward the farmer’s [sales analytics](http://127.0.0.1:5173/#farmer/analytics).
-
-Direct setup on the prepared machine with PostgreSQL already running
-
-~~~powershell
-Set-Location D:\javam\backend
-& ..\.local\jdk21.0.13_1\bin\java.exe -jar target\agriconnect-2.0.0-SNAPSHOT.jar --spring.profiles.active=dev --setup-admin --server.port=0
+~~~mermaid
+flowchart LR
+  UI["React storefront and dashboards"] -->|"HTTPS and JSON"| API["Spring Boot REST API"]
+  API --> AUTH["Spring Security and role checks"]
+  AUTH --> SVC["Catalog, order and account services"]
+  SVC -->|"JPA and SQL"| DB[("PostgreSQL 17")]
+  SVC --> MEDIA["Private photo storage"]
+  SVC --> MAIL["Local mailbox or SMTP relay"]
 ~~~
 
-The [security guide](SECURITY.md) describes sessions, throttling, verification and limitations. For manual development startup from `backend` with JDK 21 and Maven on PATH, set `$env:SPRING_PROFILES_ACTIVE='dev'` and run `mvn.cmd spring-boot:run`. [Swagger UI](http://127.0.0.1:8080/swagger-ui/index.html) and [OpenAPI JSON](http://127.0.0.1:8080/v3/api-docs) are available in loopback development. Follow the [API reference](API_SPECIFICATION.md) for CSRF handling in Swagger. The browser app manages these headers automatically.
+### Database relationships
 
-## Automated browser tests
+This subset shows the purchase path. The full schema also covers reviews, notifications, quotes, favourite farms, seasonal data and account recovery. [Database design and complete diagrams](DATABASE_DESIGN.md)
 
-Use the packaged JAR, running local PostgreSQL and installed frontend dependencies. Microsoft Edge is the default. Tests use fresh `it_lab_` schemas, ephemeral logins and ports 5176 and 8183. No orders are submitted to the regular database. The test runner restarts Spring before its final assertions. The JAR can be built using the lab command above.
+~~~mermaid
+erDiagram
+  USERS ||--o| CUSTOMER_PROFILES : holds
+  USERS ||--o| FARMER_PROFILES : holds
+  FARMER_PROFILES ||--o{ PRODUCTS : lists
+  PRODUCTS ||--|| INVENTORY : tracks
+  CUSTOMER_PROFILES ||--o{ ORDERS : places
+  ORDERS ||--|{ ORDER_ITEMS : contains
+  PRODUCTS ||--o{ ORDER_ITEMS : references
+~~~
 
-```powershell
-Set-Location D:\javam
-$env:JAVA_HOME = (Resolve-Path .local\jdk21.0.13_1).Path
-$env:Path = "$env:JAVA_HOME\bin;$env:Path"
-Set-Location frontend
-npm.cmd run e2e
-```
+### Order workflow
 
-On a fresh setup use Java 21 on PATH in place of the workspace JDK. See [Phase 6 QA](PHASE6_QA.md) for coverage, constraints and screenshots.
+~~~mermaid
+flowchart LR
+  A["Browse produce"] --> B["Build cart"]
+  B --> C["Submit checkout with retry key"]
+  C --> D{"Stock and coupon valid?"}
+  D -->|Yes| E["Save order and update inventory atomically"]
+  D -->|No| F["Keep cart and return a validation error"]
+  E --> G["Growers fulfil their portions"]
+  G --> H["Delivery unlocks customer review"]
+~~~
 
-## Verify
+### Authentication and API
 
-```powershell
-Set-Location D:\javam
-Invoke-RestMethod http://127.0.0.1:8080/api/v1/health
-Invoke-RestMethod http://127.0.0.1:8080/api/v1/categories
-Set-Location frontend
+Spring Security stores identity in an HttpOnly session cookie. Writes require a CSRF token. The production profile requires verified email and administrator TOTP, with one-use recovery codes. Password resets revoke prior sessions. Role checks and PostgreSQL ownership rules limit access to another account’s orders, notifications and other private records. [Security model](SECURITY.md)
+
+The local API exposes **92 operations** across accounts, catalog, inventory, checkout, delivery, discovery, promotions and administration. Swagger is available in loopback development. Start the lab and open [Swagger UI](http://127.0.0.1:8182/swagger-ui/index.html) or the [OpenAPI document](http://127.0.0.1:8182/v3/api-docs). The API guide shows how to retain the session cookie and send CSRF headers for writes. [API contract](API_SPECIFICATION.md)
+
+<a name="writable-local-marketplace"></a>
+<a name="windows-quick-start-on-the-prepared-workstation"></a>
+
+## Quick start
+
+**Prerequisites** · JDK 21, Maven 3.9, Node.js 24 and npm, plus Docker Compose v2 or a dedicated local PostgreSQL 17 database. Use Microsoft Edge for the default browser test configuration.
+
+Run these commands in PowerShell on a fresh checkout. The password is generated locally and written into the ignored root environment file.
+
+~~~powershell
+git clone --branch v2 https://github.com/LeoriZZ/AgriConnect.git
+Set-Location AgriConnect
+node -e "const fs=require('node:fs'); const crypto=require('node:crypto'); const env=fs.readFileSync('.env.example','utf8'); fs.writeFileSync('.env',env.replace(/^POSTGRES_PASSWORD=/m,'POSTGRES_PASSWORD='+crypto.randomBytes(32).toString('hex')),{flag:'wx'})"
+docker compose up -d --wait db
+npm.cmd ci --prefix frontend
+.\start-api.cmd lab
+~~~
+
+| Local service | Address |
+| --- | --- |
+| Marketplace | [127.0.0.1:5175](http://127.0.0.1:5175/) |
+| API health | [127.0.0.1:8182/api/v1/health](http://127.0.0.1:8182/api/v1/health) |
+| Swagger | [127.0.0.1:8182/swagger-ui/index.html](http://127.0.0.1:8182/swagger-ui/index.html) |
+
+For an existing checkout, start its configured PostgreSQL instance and run the launcher from the repository root. Keep the app on loopback. The writable lab seeds 36 fictional products and generates separate accounts for the three roles. Read the generated sign-ins privately from `.local/agri_lab/credentials.json`. Development mail stays in `.local/agri_lab/mail/`. [Five-minute walkthrough](DEMO_GUIDE.md)
+
+| Configuration | Purpose |
+| --- | --- |
+| [Root .env.example](.env.example) | Local PostgreSQL database, role, password, port and allowed development origins |
+| [Frontend .env.example](frontend/.env.example) | Optional public API base URL override |
+| [Operations .env.example](ops/.env.example) | Private production-profile rehearsal variables for host, database, SMTP and MFA |
+
+For native PostgreSQL, create a dedicated database and role with schema creation rights, then set `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` and `POSTGRES_PORT` in the root `.env`. Skip the Compose command. The packaged app uses Flyway to initialize its schema. Keep credentials in ignored files or the service’s secret store. Stop the lab with Ctrl+C. `docker compose stop db` pauses the local database and retains its volume.
+
+<a name="verify"></a>
+<a name="automated-browser-tests"></a>
+
+## Verification
+
+The Phase 8 implementation passed **122 automated tests** with zero failures or skips. The hosted run also built the HTTPS stack and restored a PostgreSQL backup into an empty recovery database. [GitHub Actions](https://github.com/LeoriZZ/AgriConnect/actions/runs/50378030613) · [QA report](PHASE8_QA.md)
+
+| Java and PostgreSQL | Frontend | Playwright |
+| ---: | ---: | ---: |
+| 74 | 33 | 15 |
+
+Run the suites with local PostgreSQL available. Package Java before launching Playwright. The browser suite uses a disposable lab schema and can run alongside the normal lab.
+
+~~~powershell
+Push-Location backend
+mvn.cmd -B -ntp "-Dtest=*Test,*IT" package
+Pop-Location
+Push-Location frontend
 npm.cmd run lint
 npm.cmd run typecheck
 npm.cmd test
 npm.cmd run build
-Set-Location ..\backend
-mvn.cmd "-Dtest=*Test,*IT" test
-```
+npm.cmd run e2e
+Pop-Location
+~~~
 
-Expect `UP`, four categories in public or six in either demo mode, and a frontend build in `frontend/dist`. The frontend build includes TypeScript checking. The [browser checklist](FRONTEND_INTEGRATION.md#browser-checks) covers interactions that need a running application.
+Edge covered the full browser journeys. Firefox and WebKit each passed 25 public page and viewport combinations. The selected 27 axe scans reported zero violations. [Browser evidence](PHASE8_QA.md#browser-and-accessibility)
 
-The explicit Maven command runs all backend unit and integration tests. A normal Maven package runs unit tests and creates the executable JAR. Integration tests require an available development PostgreSQL database with permission to create schemas. They use generated schemas, real HTTP ports and default dev origins. Each integration class removes its own schema after completion. An interrupted test JVM may leave an isolated `it_` schema. RestartIT restarts Spring and its pool against the same PostgreSQL server. The rollback test injects a constraint error into its own test schema. Never use production credentials for tests. If Maven is only cached here, use the following from the project root for integration testing.
+### Measured performance
 
-```powershell
-$env:JAVA_HOME = (Resolve-Path .local\jdk21.0.13_1).Path
-$maven = Get-ChildItem "$env:USERPROFILE\.m2\wrapper\dists\apache-maven-3.9.16" -Recurse -Filter mvn.cmd | Select-Object -First 1
-Set-Location backend
-& $maven.FullName "-Dtest=*Test,*IT" test
-```
+The same machine and load procedure served 480 measured GET requests against 1,476 synthetic listings with six concurrent clients. Both runs had zero request errors.
 
-## Configuration
+| Measurement | Before | After |
+| --- | ---: | ---: |
+| Successful requests per second | 179.92 | 267.52 |
+| 24-product listing p95 | 49.16 ms | 41.05 ms |
+| Directory first-page p95 | 45.03 ms | 44.86 ms |
 
-- Photos default to `../.local/uploads` relative to the backend process. Set `IMAGE_DIR` for another local directory. Keep the storage location persistent and outside the public frontend. The lab always uses its own local directory.
-- Optional server-side Cloudinary storage uses `IMAGE_STORAGE=cloudinary`, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` and `CLOUDINARY_API_SECRET` in the Java process environment. The browser never receives these settings. This adapter uses public image delivery with unguessable names, so use it only for images suitable for public delivery. See [security limitations](SECURITY.md#limitations-before-release).
-- The development API reads the root .env file. Environment variables take precedence. Flyway runs on startup, and Hibernate validates mappings. Missing database connectivity stops startup.
-- Production uses SPRING_PROFILES_ACTIVE=prod, JDBC_DATABASE_URL, POSTGRES_USER and POSTGRES_PASSWORD supplied by the hosting environment. Use a PostgreSQL JDBC URL with `sslmode=verify-full` and a trusted CA. See the [configuration constraints](DEPLOYMENT.md). SERVER_PORT defaults to 8080. PROD_ORIGINS must include a trusted HTTPS origin for mail links. Set the external MFA key and SMTP parameters per the [production template](ops/.env.example). Private APIs require authenticated sessions. Use HTTPS and read SECURITY.md before considering deployment. Demo mode must be off. By default serve the UI and reverse proxy /api through the same public origin.
-- The Vite production build uses /api/v1 on its own origin. For a separate host set VITE_API_BASE_URL before building, as illustrated in frontend/.env.example. Every VITE_ value is public. Keep secrets in backend configuration.
-- [Architecture](ARCHITECTURE.md) · [Database and ER diagram](DATABASE_DESIGN.md) · [API contract](API_SPECIFICATION.md) · [Design system](DESIGN_SYSTEM.md) · [Frontend integration](FRONTEND_INTEGRATION.md) · [Roadmap](ROADMAP.md)
+Throughput rose about 49% in this run. Browser paint was slower in five of six samples. Desktop marketplace LCP moved from 476 ms to 608 ms locally. [Benchmark method and full measurements](PHASE8_QA.md#performance)
+
+## Engineering decisions
+
+| Challenge | Implemented solution |
+| --- | --- |
+| Simultaneous checkout and stock edits | Lock affected listings in a stable order and use a retry key to avoid duplicate orders. Save price snapshots, inventory changes and order lines in one transaction. [OrderService](backend/src/main/java/in/agriconnect/market/OrderService.java) |
+| Different growers in the same purchase | Return each farmer’s own order lines and subtotal without exposing the buyer’s address. Use recorded delivery dates for sales periods. [MarketQueries](backend/src/main/java/in/agriconnect/market/MarketQueries.java) |
+| Recovery and upload safety | Consume recovery proofs transactionally. Normalize uploads, reserve quotas under an ownership lock and keep pending files outside saved galleries. [AccountLinks](backend/src/main/java/in/agriconnect/market/AccountLinks.java) · [MediaService](backend/src/main/java/in/agriconnect/market/MediaService.java) |
+
+Java OOP is visible in constructor-injected services and private account state, the abstract `RecordTime` base class for persistent records, and the `ImageStorage` interface with disk and cloud implementations. Purchase lines use an `ArrayList` and API errors are translated centrally. [Source references and viva examples](DEMO_GUIDE.md#java-concepts-to-point-out)
+
+## Repository layout
+
+~~~text
+backend/          Java services, Flyway migrations and integration tests
+frontend/         React app, browser journeys and benchmark scripts
+docs/             Documentation index, gallery and phase screenshots
+ops/              Private HTTPS rehearsal, database backup and restore
+legacy/           Original Core Java mini-project snapshot
+compose.yaml      Local PostgreSQL
+compose.prod.yml  Isolated deployment rehearsal configuration
+~~~
+
+## Scope and limitations
+
+The local demo simulates ordering and fulfilment. It does not collect payments or arrange delivery. Regional season data is guidance and current stock comes from each listing. The application uses single-instance session and rate-limit state. Live SMTP, optional Cloudinary verification, large-scale off-site recovery and physical-device accessibility testing remain release gates. Future improvements include a durable mail outbox, paginated farm filter metadata and production monitoring integrations. [Readiness and release gates](PRODUCTION_READINESS.md)
+
+**Maintainer and commit author** · [LeoriZZ](https://github.com/LeoriZZ) · [Contributor history](https://github.com/LeoriZZ/AgriConnect/graphs/contributors)
+
+[MIT License](LICENSE) · [Original Core Java project on main](https://github.com/LeoriZZ/AgriConnect/tree/main) · [Documentation index](docs/README.md)
